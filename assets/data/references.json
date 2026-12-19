@@ -1,2 +1,33 @@
 
-[]
+[
+  {
+    "id": 1,
+    "name": "صحيح البخاري",
+    "author": "محمد بن إسماعيل البخاري",
+    "type": "hadith_collection",
+    "url": "https://sunnah.com/bukhari"
+  },
+  {
+    "id": 2,
+    "name": "قاعدة بيانات الأحاديث المفتوحة",
+    "author": "AhmedBaset",
+    "type": "digital_database",
+    "url": "https://github.com/AhmedBaset/hadith-json",
+    "version": "v1.2.0",
+    "note": "تحتاج مراجعة ترخيص البيانات قبل إعادة توزيعها"
+  },
+  {
+    "id": 3,
+    "name": "المكتبة الشاملة",
+    "author": "المكتبة الشاملة",
+    "type": "digital_library",
+    "url": "https://shamela.ws"
+  },
+  {
+    "id": 4,
+    "name": "الدرر السنية",
+    "author": "مؤسسة الدرر السنية",
+    "type": "hadith_reference",
+    "url": "https://dorar.net"
+  }
+]
