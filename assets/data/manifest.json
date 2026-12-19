@@ -4,7 +4,15 @@
   "version": 1,
   "content_version": 1,
   "language": "ar",
-  "sources": [],
-  "files": [],
-  "last_updated": null
+  "collection": "صحيح البخاري",
+  "files": [
+    "assets/data/books.json",
+    "assets/data/chapters.json",
+    "assets/data/hadiths.json",
+    "assets/data/narrators.json",
+    "assets/data/hadith_contents.json",
+    "assets/data/references.json",
+    "assets/data/narrator_criticisms.json"
+  ],
+  "last_updated": "2026-12-19"
 }
