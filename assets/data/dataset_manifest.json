@@ -1,0 +1,47 @@
+
+{
+  "version": 1,
+  "collection": "صحيح البخاري",
+  "datasets": [
+    {
+      "name": "books",
+      "path": "assets/data/books.json",
+      "required": true
+    },
+    {
+      "name": "chapters",
+      "path": "assets/data/chapters.json",
+      "required": true
+    },
+    {
+      "name": "hadiths",
+      "path": "assets/data/hadiths.json",
+      "required": true
+    },
+    {
+      "name": "narrators",
+      "path": "assets/data/narrators.json",
+      "required": true
+    },
+    {
+      "name": "narrator_links",
+      "path": "assets/data/narrator_links.json",
+      "required": true
+    },
+    {
+      "name": "hadith_contents",
+      "path": "assets/data/hadith_contents.json",
+      "required": false
+    },
+    {
+      "name": "science_contents",
+      "path": "assets/data/science_contents.json",
+      "required": false
+    },
+    {
+      "name": "references",
+      "path": "assets/data/references.json",
+      "required": true
+    }
+  ]
+}
