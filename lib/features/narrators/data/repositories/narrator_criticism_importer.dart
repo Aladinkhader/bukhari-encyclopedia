@@ -28,9 +28,15 @@ class NarratorCriticismImporter {
     final data = await _loader.loadNarratorCriticisms();
     if (data.isEmpty) return;
 
-    final narratorRows = await db.query('narrators', columns: ['id']);
-    final referenceRows =
-        await db.query('reference_sources', columns: ['id']);
+    final narratorRows = await db.query(
+      'narrators',
+      columns: ['id'],
+    );
+
+    final referenceRows = await db.query(
+      'reference_sources',
+      columns: ['id'],
+    );
 
     final narratorIds =
         narratorRows.map((row) => row['id'].toString()).toSet();
