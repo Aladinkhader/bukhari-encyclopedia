@@ -1,0 +1,31 @@
+
+[
+  {
+    "id": 1,
+    "name": "تهذيب الكمال",
+    "author": "المزي",
+    "url": "https://shamela.ws",
+    "type": "narrators"
+  },
+  {
+    "id": 2,
+    "name": "تهذيب التهذيب",
+    "author": "ابن حجر العسقلاني",
+    "url": "https://shamela.ws",
+    "type": "narrators"
+  },
+  {
+    "id": 3,
+    "name": "تقريب التهذيب",
+    "author": "ابن حجر العسقلاني",
+    "url": "https://shamela.ws",
+    "type": "narrators"
+  },
+  {
+    "id": 4,
+    "name": "الجرح والتعديل",
+    "author": "ابن أبي حاتم",
+    "url": "https://shamela.ws",
+    "type": "criticism"
+  }
+]
