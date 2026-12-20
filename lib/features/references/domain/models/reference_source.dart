@@ -1,3 +1,4 @@
+
 class ReferenceSource {
   final String id;
   final String title;
@@ -18,14 +19,23 @@ class ReferenceSource {
   });
 
   factory ReferenceSource.fromJson(Map<String, dynamic> json) {
+    String? readString(String key) {
+      final value = json[key];
+      return value == null ? null : value.toString();
+    }
+
     return ReferenceSource(
-      id: json['id'] as String,
-      title: json['title'] as String,
-      author: json['author'] as String,
-      publisher: json['publisher'] as String?,
-      publicationYear: json['publication_year'] as String?,
-      edition: json['edition'] as String?,
-      description: json['description'] as String?,
+      id: readString('id') ?? '',
+      title: readString('title') ??
+          readString('name') ??
+          'مرجع غير معروف',
+      author: readString('author') ?? 'غير محدد',
+      publisher: readString('publisher'),
+      publicationYear: readString('publication_year'),
+      edition: readString('edition'),
+      description: readString('description') ??
+          readString('note') ??
+          readString('type'),
     );
   }
 
