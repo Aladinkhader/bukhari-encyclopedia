@@ -36,18 +36,13 @@ class HadithDetailsPage extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 16),
-
             if (hadith.sanadIntro.isNotEmpty) ...[
               Text(
                 hadith.sanadIntro,
-                style: const TextStyle(
-                  fontSize: 17,
-                  height: 2,
-                ),
+                style: const TextStyle(fontSize: 17, height: 2),
               ),
               const SizedBox(height: 12),
             ],
-
             if (hadith.narrators.isNotEmpty) ...[
               Text(
                 'سلسلة الإسناد',
@@ -63,26 +58,18 @@ class HadithDetailsPage extends StatelessWidget {
                 runSpacing: 10,
                 children: [
                   for (final narrator in hadith.narrators)
-                    NarratorInlineItem(
-                      narrator: narrator,
-                    ),
+                    NarratorInlineItem(narrator: narrator),
                 ],
               ),
               const SizedBox(height: 20),
             ],
-
             const Divider(),
             const SizedBox(height: 12),
-
             Text(
               hadith.matn,
               textAlign: TextAlign.justify,
-              style: const TextStyle(
-                fontSize: 19,
-                height: 2,
-              ),
+              style: const TextStyle(fontSize: 19, height: 2),
             ),
-
             if (hadith.notes != null &&
                 hadith.notes!.isNotEmpty) ...[
               const SizedBox(height: 24),
@@ -173,6 +160,7 @@ class NarratorInlineItem extends ConsumerWidget {
               ),
             NarratorNameButton(
               name: narrator.displayName,
+              narratorId: narrator.narratorId,
               details: details,
             ),
           ],
