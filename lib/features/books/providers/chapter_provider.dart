@@ -1,6 +1,7 @@
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/services/encyclopedia_content_loader.dart';
 import '../data/repositories/chapter_repository.dart';
 import '../domain/models/chapter.dart';
 
@@ -13,6 +14,24 @@ final chaptersProvider =
     FutureProvider.family<List<Chapter>, String>(
   (ref, bookId) async {
     final repository = ref.watch(chapterRepositoryProvider);
-    return repository.getChaptersByBookId(bookId);
+
+    var chapters = await repository.getChaptersByBookId(bookId);
+
+    if (chapters.isEmpty) {
+      final loader = EncyclopediaContentLoader();
+      final data = await loader.loadChapters();
+
+      final importedChapters = data
+          .where((item) => item['book_id'].toString() == bookId)
+          .map((item) => Chapter.fromJson(item))
+          .toList();
+
+      if (importedChapters.isNotEmpty) {
+        await repository.insertChapters(importedChapters);
+        chapters = await repository.getChaptersByBookId(bookId);
+      }
+    }
+
+    return chapters;
   },
 );
