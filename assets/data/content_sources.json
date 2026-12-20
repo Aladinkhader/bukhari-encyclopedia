@@ -1,0 +1,37 @@
+
+[
+  {
+    "id": 1,
+    "name": "قاعدة بيانات الأحاديث",
+    "publisher": "AhmedBaset",
+    "version": "v1.2.0",
+    "url": "https://github.com/AhmedBaset/hadith-json",
+    "data_url": "https://raw.githubusercontent.com/AhmedBaset/hadith-json/v1.2.0/db/by_book/the_9_books/bukhari.json",
+    "type": "hadiths",
+    "language": "ar"
+  },
+  {
+    "id": 2,
+    "name": "صحيح البخاري",
+    "publisher": "Sunnah.com",
+    "url": "https://sunnah.com/bukhari",
+    "type": "reference",
+    "language": "ar"
+  },
+  {
+    "id": 3,
+    "name": "المكتبة الشاملة",
+    "publisher": "المكتبة الشاملة",
+    "url": "https://shamela.ws",
+    "type": "books",
+    "language": "ar"
+  },
+  {
+    "id": 4,
+    "name": "الدرر السنية",
+    "publisher": "الدرر السنية",
+    "url": "https://dorar.net",
+    "type": "hadith_research",
+    "language": "ar"
+  }
+]
