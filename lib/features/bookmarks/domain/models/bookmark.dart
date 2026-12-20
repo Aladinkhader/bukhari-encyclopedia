@@ -1,7 +1,7 @@
 
 class Bookmark {
   final int id;
-  final int hadithId;
+  final String hadithId;
   final String? note;
   final DateTime createdAt;
 
@@ -14,8 +14,8 @@ class Bookmark {
 
   factory Bookmark.fromMap(Map<String, dynamic> map) {
     return Bookmark(
-      id: map['id'] as int,
-      hadithId: map['hadith_id'] as int,
+      id: (map['id'] as num).toInt(),
+      hadithId: map['hadith_id'].toString(),
       note: map['note'] as String?,
       createdAt: DateTime.parse(
         map['created_at'] as String,
@@ -34,7 +34,7 @@ class Bookmark {
 
   Bookmark copyWith({
     int? id,
-    int? hadithId,
+    String? hadithId,
     String? note,
     DateTime? createdAt,
   }) {
