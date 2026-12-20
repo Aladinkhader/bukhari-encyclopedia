@@ -10,7 +10,7 @@ class BookmarkRepository {
   BookmarkRepository({
     DatabaseHelper? databaseHelper,
   }) : _databaseHelper =
-           databaseHelper ?? DatabaseHelper.instance;
+            databaseHelper ?? DatabaseHelper.instance;
 
   Future<List<Bookmark>> getAll() async {
     final db = await _databaseHelper.database;
@@ -48,6 +48,21 @@ class BookmarkRepository {
   }) async {
     final db = await _databaseHelper.database;
 
+    final existing = await getByHadithId(hadithId);
+
+    if (existing != null) {
+      if (note != null) {
+        await db.update(
+          'bookmarks',
+          {'note': note},
+          where: 'hadith_id = ?',
+          whereArgs: [hadithId],
+        );
+      }
+
+      return existing.id;
+    }
+
     return db.insert(
       'bookmarks',
       {
@@ -55,7 +70,6 @@ class BookmarkRepository {
         'note': note,
         'created_at': DateTime.now().toIso8601String(),
       },
-      conflictAlgorithm: ConflictAlgorithm.replace,
     );
   }
 
