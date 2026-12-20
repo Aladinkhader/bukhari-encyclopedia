@@ -6,11 +6,13 @@ import 'narrator_info_sheet.dart';
 
 class NarratorNameButton extends StatelessWidget {
   final String name;
+  final String narratorId;
   final Map<String, String> details;
 
   const NarratorNameButton({
     super.key,
     required this.name,
+    required this.narratorId,
     required this.details,
   });
 
@@ -21,7 +23,10 @@ class NarratorNameButton extends StatelessWidget {
         NarratorInfoSheet.show(
           context,
           name: name,
-          details: details,
+          details: {
+            ...details,
+            '_narratorId': narratorId,
+          },
         );
       },
       child: Text(
