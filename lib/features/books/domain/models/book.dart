@@ -1,3 +1,4 @@
+
 class Book {
   final String id;
   final String name;
@@ -13,9 +14,9 @@ class Book {
 
   factory Book.fromJson(Map<String, dynamic> json) {
     return Book(
-      id: json['id'] as String,
+      id: json['id'].toString(),
       name: json['name'] as String,
-      order: json['order'] as int,
+      order: (json['book_order'] ?? json['order'] ?? 1) as int,
       description: json['description'] as String?,
     );
   }
@@ -24,7 +25,7 @@ class Book {
     return {
       'id': id,
       'name': name,
-      'order': order,
+      'book_order': order,
       'description': description,
     };
   }
