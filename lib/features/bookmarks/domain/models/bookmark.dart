@@ -14,7 +14,7 @@ class Bookmark {
 
   factory Bookmark.fromMap(Map<String, dynamic> map) {
     return Bookmark(
-      id: (map['id'] as num).toInt(),
+      id: map['id'] as int,
       hadithId: map['hadith_id'].toString(),
       note: map['note'] as String?,
       createdAt: DateTime.parse(
