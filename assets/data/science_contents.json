@@ -1,0 +1,21 @@
+
+{
+  "version": 1,
+  "language": "ar",
+  "items": [],
+  "content_fields": {
+    "id": "معرّف المادة",
+    "hadith_id": "رقم الحديث",
+    "section_id": "معرّف العلم",
+    "title": "عنوان المادة",
+    "text": "النص العلمي",
+    "author": "المؤلف",
+    "source_id": "معرّف المرجع",
+    "source_page": "رقم الصفحة أو الموضع"
+  },
+  "rules": {
+    "require_source": true,
+    "allow_unverified_content": false,
+    "offline_supported": true
+  }
+}
