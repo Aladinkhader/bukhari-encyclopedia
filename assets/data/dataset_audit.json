@@ -1,0 +1,17 @@
+
+{
+  "collection": "صحيح البخاري",
+  "source": "AhmedBaset/hadith-json",
+  "version": "v1.2.0",
+  "reported_hadith_count": 7563,
+  "available_dataset_count": 7277,
+  "count_status": "requires_verification",
+  "chapter_files_count": 97,
+  "chapter_files_meaning": "تقسيم حسب كتب البخاري وليس جميع تراجم الأبواب",
+  "rules": {
+    "do_not_assume_completeness": true,
+    "preserve_source_ids": true,
+    "verify_missing_hadiths": true,
+    "verify_chapter_titles": true
+  }
+}
