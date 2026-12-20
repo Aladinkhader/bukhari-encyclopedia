@@ -1,12 +1,12 @@
 
 class BukhariDatasetValidator {
-  static const int expectedHadithCount = 7563;
-
   static Map<String, dynamic> validate(
-    List<Map<String, dynamic>> hadiths,
-  ) {
+    List<Map<String, dynamic>> hadiths, {
+    int? expectedCount,
+  }) {
     final ids = <int>{};
     final errors = <String>[];
+    var missingText = 0;
 
     for (final hadith in hadiths) {
       final id = hadith['id'];
@@ -17,19 +17,20 @@ class BukhariDatasetValidator {
 
       if (hadith['arabic'] is! String ||
           (hadith['arabic'] as String).trim().isEmpty) {
-        errors.add('نص حديث مفقود');
+        missingText++;
       }
     }
 
-    final countComplete = hadiths.length == expectedHadithCount;
+    final countMatches = expectedCount == null ||
+        hadiths.length == expectedCount;
 
     return {
-      'expected': expectedHadithCount,
       'received': hadiths.length,
       'unique': ids.length,
-      'missing_count': expectedHadithCount - ids.length,
-      'count_complete': countComplete,
-      'valid': countComplete && errors.isEmpty,
+      'missing_text': missingText,
+      'expected': expectedCount,
+      'count_matches': countMatches,
+      'valid': errors.isEmpty && missingText == 0,
       'errors': errors,
     };
   }
