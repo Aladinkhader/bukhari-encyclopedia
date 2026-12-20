@@ -1,0 +1,16 @@
+
+[
+  {"id": 1, "name": "شرح الحديث", "enabled": true},
+  {"id": 2, "name": "فقه الحديث", "enabled": true},
+  {"id": 3, "name": "فقه البخاري وتراجم الأبواب", "enabled": true},
+  {"id": 4, "name": "علم الرجال", "enabled": true},
+  {"id": 5, "name": "اللغة وغريب الحديث", "enabled": true},
+  {"id": 6, "name": "النحو والإعراب", "enabled": true},
+  {"id": 7, "name": "الشعر والشواهد", "enabled": true},
+  {"id": 8, "name": "البلاغة", "enabled": true},
+  {"id": 9, "name": "القرآن والتفسير", "enabled": true},
+  {"id": 10, "name": "العقيدة", "enabled": true},
+  {"id": 11, "name": "فوائد الحديث", "enabled": true},
+  {"id": 12, "name": "التخريج وطرق الحديث", "enabled": true},
+  {"id": 13, "name": "علل الحديث واختلاف الروايات", "enabled": true}
+]
