@@ -1,7 +1,7 @@
 
 import '../../../core/database/database_helper.dart';
 import '../domain/models/bookmark.dart';
-
+import 'package:sqflite/sqflite.dart';
 class BookmarkRepository {
   final DatabaseHelper _databaseHelper;
 
