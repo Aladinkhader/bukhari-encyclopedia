@@ -22,7 +22,7 @@ class DatabaseHelper {
         await db.execute('PRAGMA foreign_keys = ON');
       },
       onCreate: _createDatabase,
-      onUpgrade: _onUpgrade,
+      onUpgrade: _upgradeDatabase,
     );
 
     return _database!;
@@ -135,67 +135,27 @@ class DatabaseHelper {
       )
     ''');
 
-    await _createUserTables(db);
-    await _createIndexes(db);
+    await _createBookmarksTable(db);
   }
 
-  Future<void> _createUserTables(Database db) async {
-    await db.execute('''
-      CREATE TABLE IF NOT EXISTS bookmarks (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        hadith_id TEXT NOT NULL UNIQUE,
-        note TEXT,
-        created_at TEXT NOT NULL,
-        FOREIGN KEY (hadith_id)
-          REFERENCES hadiths(id)
-          ON DELETE CASCADE
-      )
-    ''');
-
-    await db.execute('''
-      CREATE TABLE IF NOT EXISTS search_history (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        query TEXT NOT NULL UNIQUE,
-        created_at TEXT NOT NULL
-      )
-    ''');
-  }
-
-  Future<void> _createIndexes(Database db) async {
-    await db.execute('''
-      CREATE INDEX IF NOT EXISTS idx_chapters_book
-      ON chapters(book_id)
-    ''');
-
-    await db.execute('''
-      CREATE INDEX IF NOT EXISTS idx_hadiths_chapter
-      ON hadiths(chapter_id)
-    ''');
-
-    await db.execute('''
-      CREATE INDEX IF NOT EXISTS idx_hadith_narrators_hadith
-      ON hadith_narrators(hadith_id)
-    ''');
-
-    await db.execute('''
-      CREATE INDEX IF NOT EXISTS idx_hadith_contents_hadith
-      ON hadith_contents(hadith_id)
-    ''');
-
-    await db.execute('''
-      CREATE INDEX IF NOT EXISTS idx_bookmarks_created
-      ON bookmarks(created_at)
-    ''');
-  }
-
-  Future<void> _onUpgrade(
+  Future<void> _upgradeDatabase(
     Database db,
     int oldVersion,
     int newVersion,
   ) async {
     if (oldVersion < 2) {
-      await _createUserTables(db);
-      await _createIndexes(db);
+      await _createBookmarksTable(db);
     }
+  }
+
+  Future<void> _createBookmarksTable(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS bookmarks (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        hadith_id INTEGER NOT NULL UNIQUE,
+        note TEXT,
+        created_at TEXT NOT NULL
+      )
+    ''');
   }
 }
