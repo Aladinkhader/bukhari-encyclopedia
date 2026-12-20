@@ -1,0 +1,19 @@
+
+{
+  "version": 1,
+  "items": [],
+  "fields": {
+    "id": "معرّف الربط",
+    "hadith_id": "معرّف الحديث",
+    "position": "ترتيب الراوي في الإسناد",
+    "narrator_id": "معرّف الراوي",
+    "display_name": "اسم الراوي في الإسناد",
+    "connector_before": "لفظ الأداء السابق",
+    "source_id": "معرّف المصدر"
+  },
+  "rules": {
+    "preserve_sanad_order": true,
+    "require_verified_narrator": true,
+    "allow_unverified_names": false
+  }
+}
