@@ -17,7 +17,7 @@ class DatabaseHelper {
 
     _database = await openDatabase(
       path,
-      version: 2,
+      version: 3,
       onConfigure: (db) async {
         await db.execute('PRAGMA foreign_keys = ON');
       },
@@ -28,10 +28,7 @@ class DatabaseHelper {
     return _database!;
   }
 
-  Future<void> _createDatabase(
-    Database db,
-    int version,
-  ) async {
+  Future<void> _createDatabase(Database db, int version) async {
     await db.execute('''
       CREATE TABLE books (
         id TEXT PRIMARY KEY,
@@ -138,6 +135,17 @@ class DatabaseHelper {
     await _createBookmarksTable(db);
   }
 
+  Future<void> _createBookmarksTable(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS bookmarks (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        hadith_id TEXT NOT NULL UNIQUE,
+        note TEXT,
+        created_at TEXT NOT NULL
+      )
+    ''');
+  }
+
   Future<void> _upgradeDatabase(
     Database db,
     int oldVersion,
@@ -145,17 +153,24 @@ class DatabaseHelper {
   ) async {
     if (oldVersion < 2) {
       await _createBookmarksTable(db);
-    }
-  }
+    } else if (oldVersion < 3) {
+      await db.execute('''
+        CREATE TABLE bookmarks_new (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          hadith_id TEXT NOT NULL UNIQUE,
+          note TEXT,
+          created_at TEXT NOT NULL
+        )
+      ''');
 
-  Future<void> _createBookmarksTable(Database db) async {
-    await db.execute('''
-      CREATE TABLE IF NOT EXISTS bookmarks (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        hadith_id INTEGER NOT NULL UNIQUE,
-        note TEXT,
-        created_at TEXT NOT NULL
-      )
-    ''');
+      await db.execute('''
+        INSERT INTO bookmarks_new (id, hadith_id, note, created_at)
+        SELECT id, CAST(hadith_id AS TEXT), note, created_at
+        FROM bookmarks
+      ''');
+
+      await db.execute('DROP TABLE bookmarks');
+      await db.execute('ALTER TABLE bookmarks_new RENAME TO bookmarks');
+    }
   }
 }
