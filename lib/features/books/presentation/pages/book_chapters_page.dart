@@ -4,6 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/models/book.dart';
 import '../../providers/chapter_provider.dart';
+import '../../../hadith/providers/hadith_provider.dart';
+import '../../../hadith/presentation/pages/chapter_hadiths_page.dart';
+import '../../../hadith/presentation/pages/hadith_details_page.dart';
 
 class BookChaptersPage extends ConsumerWidget {
   final Book book;
@@ -60,6 +63,33 @@ class BookChaptersPage extends ConsumerWidget {
                     trailing: const Icon(
                       Icons.arrow_back_ios_new,
                     ),
+                    onTap: () async {
+                      final hadiths = await ref.read(
+                        hadithsByChapterProvider(chapter.id).future,
+                      );
+
+                      if (!context.mounted) return;
+
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => ChapterHadithsPage(
+                            chapter: chapter,
+                            hadiths: hadiths,
+                            onHadithTap: (hadith) {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => HadithDetailsPage(
+                                    hadith: hadith,
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                      );
+                    },
                   ),
                 );
               },
