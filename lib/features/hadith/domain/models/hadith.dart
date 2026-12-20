@@ -1,3 +1,4 @@
+
 import 'hadith_narrator.dart';
 
 class Hadith {
@@ -22,19 +23,29 @@ class Hadith {
   });
 
   factory Hadith.fromJson(Map<String, dynamic> json) {
+    final narratorData = json['narrators'];
+
     return Hadith(
-      id: json['id'] as String,
-      bookId: json['book_id'] as String,
-      chapterId: json['chapter_id'] as String,
-      hadithNumber: json['hadith_number'] as int,
-      sanadIntro: json['sanad_intro'] as String,
-      narrators: (json['narrators'] as List<dynamic>)
-          .map((item) => HadithNarrator.fromJson(
-                item as Map<String, dynamic>,
-              ))
-          .toList(),
-      matn: json['matn'] as String,
-      notes: json['notes'] as String?,
+      id: json['id'].toString(),
+      bookId: json['book_id'].toString(),
+      chapterId: json['chapter_id'].toString(),
+      hadithNumber: int.tryParse(
+            json['hadith_number'].toString(),
+          ) ??
+          0,
+      sanadIntro: json['sanad_intro']?.toString() ?? '',
+      narrators: narratorData is List
+          ? narratorData
+              .whereType<Map>()
+              .map(
+                (item) => HadithNarrator.fromJson(
+                  Map<String, dynamic>.from(item),
+                ),
+              )
+              .toList()
+          : [],
+      matn: json['matn']?.toString() ?? '',
+      notes: json['notes']?.toString(),
     );
   }
 
