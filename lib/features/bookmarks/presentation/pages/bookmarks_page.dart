@@ -6,7 +6,7 @@ import '../widgets/bookmarks_list.dart';
 
 class BookmarksPage extends StatelessWidget {
   final List<Bookmark> bookmarks;
-  final String Function(int hadithId) getHadithPreview;
+  final String Function(String hadithId) getHadithPreview;
   final ValueChanged<Bookmark> onBookmarkTap;
   final ValueChanged<Bookmark>? onRemove;
 
