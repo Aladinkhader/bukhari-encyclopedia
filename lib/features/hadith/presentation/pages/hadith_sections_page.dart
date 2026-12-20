@@ -18,10 +18,13 @@ class HadithSectionsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text('الحديث رقم ${hadith.number}'),
+        title: Text('الحديث رقم ${hadith.hadithNumber}'),
       ),
-      body: HadithSectionsTabs(
-        pages: sectionPages,
+      body: Directionality(
+        textDirection: TextDirection.rtl,
+        child: HadithSectionsTabs(
+          pages: sectionPages,
+        ),
       ),
     );
   }
