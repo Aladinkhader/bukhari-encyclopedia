@@ -1,7 +1,6 @@
-
 import 'package:flutter/material.dart';
 
-import '../../../providers/bookmark_provider.dart';
+import '../../providers/bookmark_provider.dart';
 
 class HadithBookmarkAction extends StatelessWidget {
   final String hadithId;
