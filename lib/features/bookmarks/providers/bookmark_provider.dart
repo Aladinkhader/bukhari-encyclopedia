@@ -26,7 +26,7 @@ class BookmarkProvider extends ChangeNotifier {
 
     try {
       _bookmarks = await _repository.getAll();
-    } catch (e) {
+    } catch (_) {
       _error = 'تعذر تحميل المحفوظات';
     } finally {
       _isLoading = false;
@@ -63,8 +63,9 @@ class BookmarkProvider extends ChangeNotifier {
         hadithId: hadithId,
         note: note,
       );
+
       await loadBookmarks();
-    } catch (e) {
+    } catch (_) {
       _error = 'تعذر حفظ الحديث';
       notifyListeners();
       rethrow;
@@ -73,9 +74,11 @@ class BookmarkProvider extends ChangeNotifier {
 
   Future<void> removeBookmark(String hadithId) async {
     await _repository.remove(hadithId);
+
     _bookmarks = _bookmarks
         .where((item) => item.hadithId != hadithId)
         .toList();
+
     notifyListeners();
   }
 
@@ -87,6 +90,7 @@ class BookmarkProvider extends ChangeNotifier {
       hadithId: hadithId,
       note: note,
     );
+
     await loadBookmarks();
   }
 
