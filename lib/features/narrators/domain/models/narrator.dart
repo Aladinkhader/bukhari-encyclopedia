@@ -1,3 +1,4 @@
+
 class Narrator {
   final String id;
   final String name;
@@ -22,16 +23,21 @@ class Narrator {
   });
 
   factory Narrator.fromJson(Map<String, dynamic> json) {
+    String? readString(String key) {
+      final value = json[key];
+      return value == null ? null : value.toString();
+    }
+
     return Narrator(
-      id: json['id'] as String,
-      name: json['name'] as String,
-      lineage: json['lineage'] as String?,
-      kunyah: json['kunyah'] as String?,
-      nickname: json['nickname'] as String?,
-      generation: json['generation'] as String?,
-      country: json['country'] as String?,
-      deathDate: json['death_date'] as String?,
-      biography: json['biography'] as String?,
+      id: json['id'].toString(),
+      name: json['name']?.toString() ?? '',
+      lineage: readString('lineage'),
+      kunyah: readString('kunyah'),
+      nickname: readString('nickname'),
+      generation: readString('generation'),
+      country: readString('country'),
+      deathDate: readString('death_date'),
+      biography: readString('biography'),
     );
   }
 
