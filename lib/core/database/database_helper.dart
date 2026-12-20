@@ -17,17 +17,21 @@ class DatabaseHelper {
 
     _database = await openDatabase(
       path,
-      version: 1,
+      version: 2,
       onConfigure: (db) async {
         await db.execute('PRAGMA foreign_keys = ON');
       },
       onCreate: _createDatabase,
+      onUpgrade: _onUpgrade,
     );
 
     return _database!;
   }
 
-  Future<void> _createDatabase(Database db, int version) async {
+  Future<void> _createDatabase(
+    Database db,
+    int version,
+  ) async {
     await db.execute('''
       CREATE TABLE books (
         id TEXT PRIMARY KEY,
@@ -129,6 +133,68 @@ class DatabaseHelper {
         FOREIGN KEY (hadith_id) REFERENCES hadiths(id),
         FOREIGN KEY (source_id) REFERENCES reference_sources(id)
       )
+    ''');
+
+    await _createUserTables(db);
+    await _createIndexes(db);
+  }
+
+  Future<void> _onUpgrade(
+    Database db,
+    int oldVersion,
+    int newVersion,
+  ) async {
+    if (oldVersion < 2) {
+      await _createUserTables(db);
+      await _createIndexes(db);
+    }
+  }
+
+  Future<void> _createUserTables(Database db) async {
+    await db.execute('''
+      CREATE TABLE bookmarks (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        hadith_id TEXT NOT NULL UNIQUE,
+        note TEXT,
+        created_at TEXT NOT NULL,
+        FOREIGN KEY (hadith_id) REFERENCES hadiths(id)
+          ON DELETE CASCADE
+      )
+    ''');
+
+    await db.execute('''
+      CREATE TABLE search_history (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        query TEXT NOT NULL UNIQUE,
+        created_at TEXT NOT NULL
+      )
+    ''');
+  }
+
+  Future<void> _createIndexes(Database db) async {
+    await db.execute('''
+      CREATE INDEX IF NOT EXISTS idx_chapters_book
+      ON chapters(book_id)
+    ''');
+
+    await db.execute('''
+      CREATE INDEX IF NOT EXISTS idx_hadiths_chapter
+      ON hadiths(chapter_id)
+    ''');
+
+    await db.execute('''
+      CREATE INDEX IF NOT EXISTS idx_hadith_narrators_hadith
+      ON hadith_narrators(hadith_id)
+    ''');
+
+    await db.execute('''
+      CREATE INDEX IF NOT EXISTS idx_hadith_contents_hadith
+      ON hadith_contents(hadith_id)
+    ''');
+
+    await db.execute('''
+      CREATE INDEX IF NOT EXISTS idx_bookmarks_created
+      ON bookmarks(created_at)
     ''');
   }
 }
