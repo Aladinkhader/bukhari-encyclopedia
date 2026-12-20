@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../providers/book_provider.dart';
+import 'book_chapters_page.dart';
 
 class BooksPage extends ConsumerWidget {
   const BooksPage({super.key});
@@ -54,6 +55,16 @@ class BooksPage extends ConsumerWidget {
                     trailing: const Icon(
                       Icons.arrow_back_ios_new,
                     ),
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => BookChaptersPage(
+                            book: book,
+                          ),
+                        ),
+                      );
+                    },
                   ),
                 );
               },
