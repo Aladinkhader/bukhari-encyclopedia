@@ -1,0 +1,11 @@
+
+{
+  "source": "AhmedBaset/hadith-json",
+  "version": "v1.2.0",
+  "book": "bukhari",
+  "total_sections": 97,
+  "url_template": "https://raw.githubusercontent.com/AhmedBaset/hadith-json/v1.2.0/db/by_chapter/the_9_books/bukhari/{id}.json",
+  "description": "ملفات أقسام صحيح البخاري مرتبة حسب المعرّف",
+  "language": "ar",
+  "offline_supported": true
+}
