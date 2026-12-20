@@ -139,31 +139,21 @@ class DatabaseHelper {
     await _createIndexes(db);
   }
 
-  Future<void> _onUpgrade(
-    Database db,
-    int oldVersion,
-    int newVersion,
-  ) async {
-    if (oldVersion < 2) {
-      await _createUserTables(db);
-      await _createIndexes(db);
-    }
-  }
-
   Future<void> _createUserTables(Database db) async {
     await db.execute('''
-      CREATE TABLE bookmarks (
+      CREATE TABLE IF NOT EXISTS bookmarks (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         hadith_id TEXT NOT NULL UNIQUE,
         note TEXT,
         created_at TEXT NOT NULL,
-        FOREIGN KEY (hadith_id) REFERENCES hadiths(id)
+        FOREIGN KEY (hadith_id)
+          REFERENCES hadiths(id)
           ON DELETE CASCADE
       )
     ''');
 
     await db.execute('''
-      CREATE TABLE search_history (
+      CREATE TABLE IF NOT EXISTS search_history (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         query TEXT NOT NULL UNIQUE,
         created_at TEXT NOT NULL
@@ -196,5 +186,16 @@ class DatabaseHelper {
       CREATE INDEX IF NOT EXISTS idx_bookmarks_created
       ON bookmarks(created_at)
     ''');
+  }
+
+  Future<void> _onUpgrade(
+    Database db,
+    int oldVersion,
+    int newVersion,
+  ) async {
+    if (oldVersion < 2) {
+      await _createUserTables(db);
+      await _createIndexes(db);
+    }
   }
 }
