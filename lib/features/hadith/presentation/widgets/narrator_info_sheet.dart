@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../narrators/providers/narrator_provider.dart';
 import '../../../narrators/providers/narrator_criticism_provider.dart';
 
 class NarratorInfoSheet extends ConsumerWidget {
@@ -33,9 +34,11 @@ class NarratorInfoSheet extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final narratorId = ref.watch(
-      narratorSearchProvider(name),
-    );
+    final narratorId = details['_narratorId'];
+
+    final narratorAsync = narratorId == null
+        ? null
+        : ref.watch(narratorProvider(narratorId));
 
     return SafeArea(
       child: Padding(
@@ -66,7 +69,9 @@ class NarratorInfoSheet extends ConsumerWidget {
               ),
               const SizedBox(height: 20),
 
-              ...details.entries.map(
+              ...details.entries
+                  .where((entry) => entry.key != '_narratorId')
+                  .map(
                 (entry) => Padding(
                   padding: const EdgeInsets.only(bottom: 14),
                   child: Column(
@@ -101,88 +106,85 @@ class NarratorInfoSheet extends ConsumerWidget {
               ),
               const SizedBox(height: 12),
 
-              narratorId.when(
-                loading: () => const Center(
-                  child: CircularProgressIndicator(),
-                ),
-                error: (_, __) => const Text(
-                  'تعذر تحميل أقوال العلماء',
-                ),
-                data: (narrators) {
-                  final person = narrators.where(
-                    (item) => item.name == name,
-                  );
-
-                  if (person.isEmpty) {
-                    return const Text(
-                      'لا توجد ترجمة مرتبطة بهذا الاسم حالياً',
-                    );
-                  }
-
-                  final criticisms = ref.watch(
-                    narratorCriticismsProvider(
-                      person.first.id,
-                    ),
-                  );
-
-                  return criticisms.when(
-                    loading: () => const Center(
-                      child: CircularProgressIndicator(),
-                    ),
-                    error: (_, __) => const Text(
-                      'تعذر تحميل أقوال العلماء',
-                    ),
-                    data: (items) {
-                      if (items.isEmpty) {
-                        return const Text(
-                          'لم تُضف أقوال الجرح والتعديل لهذا الراوي بعد.',
-                        );
-                      }
-
-                      return Column(
-                        crossAxisAlignment:
-                            CrossAxisAlignment.stretch,
-                        children: items.map((item) {
-                          return Padding(
-                            padding: const EdgeInsets.only(
-                              bottom: 16,
-                            ),
-                            child: Column(
-                              crossAxisAlignment:
-                                  CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  item.scholarName,
-                                  style: TextStyle(
-                                    color: AppColors.primary,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                                const SizedBox(height: 5),
-                                Text(
-                                  item.statement,
-                                  style: const TextStyle(
-                                    height: 1.8,
-                                  ),
-                                ),
-                                if (item.grade != null)
-                                  Text('الحكم: ${item.grade}'),
-                                if (item.volume != null ||
-                                    item.page != null)
-                                  Text(
-                                    'الموضع: '
-                                    '${item.volume ?? ''} '
-                                    '${item.page ?? ''}',
-                                  ),
-                              ],
-                            ),
-                          );
-                        }).toList(),
+              if (narratorAsync == null)
+                const Text('معرّف الراوي غير متوفر.')
+              else
+                narratorAsync.when(
+                  loading: () => const Center(
+                    child: CircularProgressIndicator(),
+                  ),
+                  error: (_, __) => const Text(
+                    'تعذر تحميل بيانات الراوي',
+                  ),
+                  data: (person) {
+                    if (person == null) {
+                      return const Text(
+                        'لم يتم العثور على الراوي.',
                       );
-                    },
-                  );
-                },
-              ),
+                    }
+
+                    final criticisms = ref.watch(
+                      narratorCriticismsProvider(person.id),
+                    );
+
+                    return criticisms.when(
+                      loading: () => const Center(
+                        child: CircularProgressIndicator(),
+                      ),
+                      error: (_, __) => const Text(
+                        'تعذر تحميل أقوال العلماء',
+                      ),
+                      data: (items) {
+                        if (items.isEmpty) {
+                          return const Text(
+                            'لم تُضف أقوال الجرح والتعديل لهذا الراوي بعد.',
+                          );
+                        }
+
+                        return Column(
+                          crossAxisAlignment:
+                              CrossAxisAlignment.stretch,
+                          children: items.map((item) {
+                            return Padding(
+                              padding: const EdgeInsets.only(
+                                bottom: 16,
+                              ),
+                              child: Column(
+                                crossAxisAlignment:
+                                    CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    item.scholarName,
+                                    style: TextStyle(
+                                      color: AppColors.primary,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 5),
+                                  Text(
+                                    item.statement,
+                                    style: const TextStyle(
+                                      height: 1.8,
+                                    ),
+                                  ),
+                                  if (item.grade != null)
+                                    Text('الحكم: ${item.grade}'),
+                                  if (item.volume != null ||
+                                      item.page != null)
+                                    Text(
+                                      'الموضع: '
+                                      '${item.volume ?? ''} '
+                                      '${item.page ?? ''}',
+                                    ),
+                                ],
+                              ),
+                            );
+                          }).toList(),
+                        );
+                      },
+                    );
+                  },
+                ),
             ],
           ),
         ),
