@@ -1,3 +1,4 @@
+
 class HadithNarrator {
   final String narratorId;
   final String displayName;
@@ -13,10 +14,10 @@ class HadithNarrator {
 
   factory HadithNarrator.fromJson(Map<String, dynamic> json) {
     return HadithNarrator(
-      narratorId: json['narrator_id'] as String,
-      displayName: json['display_name'] as String,
-      connectorBefore: json['connector_before'] as String?,
-      order: json['order'] as int,
+      narratorId: json['narrator_id'].toString(),
+      displayName: json['display_name']?.toString() ?? '',
+      connectorBefore: json['connector_before']?.toString(),
+      order: int.tryParse(json['order'].toString()) ?? 0,
     );
   }
 
