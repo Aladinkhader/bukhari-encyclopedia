@@ -1,12 +1,13 @@
 
 [
   {
-    "id": 1,
+    "id": "1",
     "name": "صحيح البخاري",
+    "book_order": 1,
+    "description": "الجامع المسند الصحيح المختصر من أمور رسول الله ﷺ وسننه وأيامه",
     "author": "الإمام محمد بن إسماعيل البخاري",
     "hadith_count": 7563,
     "source": "AhmedBaset/hadith-json",
-    "source_version": "v1.2.0",
-    "source_url": "https://github.com/AhmedBaset/hadith-json"
+    "source_version": "v1.2.0"
   }
 ]
