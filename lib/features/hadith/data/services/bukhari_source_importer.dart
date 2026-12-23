@@ -1,48 +1,57 @@
 
 import 'dart:convert';
 
-import 'package:flutter/services.dart';
+import 'package:dio/dio.dart';
 import 'package:sqflite/sqflite.dart';
 
 import '../../../../core/database/database_helper.dart';
 import '../../../books/domain/models/book.dart';
 import '../../../books/domain/models/chapter.dart';
+import '../../domain/models/hadith.dart';
 import '../mappers/source_dataset_parser.dart';
 import '../mappers/source_hadith_record_mapper.dart';
-import '../../domain/models/hadith.dart';
 import '../validators/hadith_integrity_validator.dart';
 
 class BukhariSourceImporter {
-  Future<Map<String, int>> importLocal() async {
-    final jsonText = await rootBundle.loadString(
-      'assets/data/bukhari_source.json',
-    );
+  static const String _sourceUrl =
+      'https://raw.githubusercontent.com/AhmedBaset/'
+      'hadith-json/v1.2.0/db/by_book/the_9_books/bukhari.json';
+
+  final Dio _dio = Dio(
+    BaseOptions(
+      connectTimeout: const Duration(seconds: 25),
+      receiveTimeout: const Duration(seconds: 90),
+      responseType: ResponseType.plain,
+    ),
+  );
+
+  Future<Map<String, int>> importRemote() async {
+    final response = await _dio.get<String>(_sourceUrl);
+    final jsonText = response.data;
+
+    if (jsonText == null || jsonText.isEmpty) {
+      throw const FormatException('تعذر تحميل بيانات البخاري');
+    }
 
     final decoded = jsonDecode(jsonText);
 
     if (decoded is! Map ||
         decoded['chapters'] is! List ||
-        decoded['hadiths'] is! List) {
-      throw const FormatException(
-        'ملف مصدر البخاري غير مكتمل',
-      );
+        decoded['hadiths'] is! List ||
+        decoded['metadata'] is! Map) {
+      throw const FormatException('تنسيق مصدر البخاري غير صحيح');
     }
 
-    final metadata = decoded['metadata'];
     final bookId = decoded['id'];
+    final metadata = decoded['metadata'];
 
-    if (bookId is! int) {
-      throw const FormatException(
-        'معرّف الكتاب غير صحيح',
-      );
+    if (bookId is! int || metadata['length'] is! int) {
+      throw const FormatException('بيانات الكتاب غير مكتملة');
     }
 
-    final arabicMetadata =
-        metadata is Map ? metadata['arabic'] : null;
-
+    final arabicMetadata = metadata['arabic'];
     final bookName = arabicMetadata is Map
-        ? arabicMetadata['title']?.toString() ??
-            'صحيح البخاري'
+        ? arabicMetadata['title']?.toString() ?? 'صحيح البخاري'
         : 'صحيح البخاري';
 
     final sourceChapters = decoded['chapters'] as List;
@@ -54,9 +63,7 @@ class BukhariSourceImporter {
           item['bookId'] != bookId ||
           item['arabic'] is! String ||
           (item['arabic'] as String).trim().isEmpty) {
-        throw const FormatException(
-          'بيانات أحد الأبواب غير صحيحة',
-        );
+        throw const FormatException('بيانات أحد الكتب غير صحيحة');
       }
 
       chapters.add(
@@ -70,14 +77,10 @@ class BukhariSourceImporter {
       );
     }
 
-    final sourceHadiths =
-        SourceDatasetParser.parse(jsonText);
+    final sourceHadiths = SourceDatasetParser.parse(jsonText);
+    final expectedCount = metadata['length'] as int;
 
-    final expectedCount =
-        metadata is Map ? metadata['length'] : null;
-
-    if (expectedCount is int &&
-        sourceHadiths.length != expectedCount) {
+    if (sourceHadiths.length != expectedCount) {
       throw FormatException(
         'عدد الأحاديث غير مكتمل: '
         '${sourceHadiths.length} من $expectedCount',
@@ -85,27 +88,21 @@ class BukhariSourceImporter {
     }
 
     if (chapters.isEmpty || sourceHadiths.isEmpty) {
-      throw const FormatException(
-        'ملف المصدر لا يحتوي على بيانات كافية',
-      );
+      throw const FormatException('المصدر لا يحتوي على بيانات كافية');
     }
 
-    final chapterIds =
-        chapters.map((item) => item.id).toSet();
+    final chapterIds = chapters.map((item) => item.id).toSet();
 
     for (final hadith in sourceHadiths) {
       if (hadith['bookId'] != bookId ||
-          !chapterIds.contains(
-            hadith['chapterId'].toString(),
-          )) {
+          !chapterIds.contains(hadith['chapterId'].toString())) {
         throw FormatException(
           'تصنيف الحديث رقم ${hadith['id']} غير صحيح',
         );
       }
     }
 
-    final errors =
-        HadithIntegrityValidator.validate(sourceHadiths);
+    final errors = HadithIntegrityValidator.validate(sourceHadiths);
 
     if (errors.isNotEmpty) {
       throw FormatException(
@@ -142,8 +139,7 @@ class BukhariSourceImporter {
       }
 
       for (final hadith in hadiths) {
-        final row = hadith.toJson()
-          ..remove('narrators');
+        final row = hadith.toJson()..remove('narrators');
 
         batch.insert(
           'hadiths',
