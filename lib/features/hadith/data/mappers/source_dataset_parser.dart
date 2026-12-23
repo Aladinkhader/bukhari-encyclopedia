@@ -5,7 +5,14 @@ class SourceDatasetParser {
   static List<Map<String, dynamic>> parse(String jsonText) {
     final decoded = jsonDecode(jsonText);
 
-    if (decoded is! List) {
+    // يقبل قائمة الأحاديث أو ملف المصدر الكامل.
+    final List<dynamic> records;
+
+    if (decoded is List) {
+      records = decoded;
+    } else if (decoded is Map && decoded['hadiths'] is List) {
+      records = decoded['hadiths'] as List;
+    } else {
       throw const FormatException(
         'تنسيق ملف الأحاديث غير صحيح',
       );
@@ -13,7 +20,7 @@ class SourceDatasetParser {
 
     final result = <Map<String, dynamic>>[];
 
-    for (final item in decoded) {
+    for (final item in records) {
       if (item is! Map) continue;
 
       final hadith = Map<String, dynamic>.from(item);
@@ -29,12 +36,13 @@ class SourceDatasetParser {
 
       result.add({
         'id': hadith['id'],
+        'idInBook': hadith['idInBook'],
         'chapterId': hadith['chapterId'],
         'bookId': hadith['bookId'],
         'arabic': hadith['arabic'],
         'english': {
-          'narrator': english['narrator'] ?? '',
-          'text': english['text'] ?? '',
+          'narrator': english['narrator']?.toString() ?? '',
+          'text': english['text']?.toString() ?? '',
         },
       });
     }
