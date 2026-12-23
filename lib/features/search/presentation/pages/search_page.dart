@@ -1,7 +1,7 @@
 
 import 'package:flutter/material.dart';
 
-import '../../widgets/search_field.dart';
+import '../widgets/search_field.dart';
 
 class SearchPage extends StatefulWidget {
   const SearchPage({super.key});
