@@ -9,12 +9,16 @@ class SourceHadithRecordMapper {
       'id': source['id'],
       'book_id': source['bookId'],
       'chapter_id': source['chapterId'],
+      'hadith_number': source['idInBook'] ?? source['id'],
+      'sanad_intro': '',
+      'narrators': [],
       'matn': source['arabic'] ?? '',
+      'notes': null,
       'english_narrator': english is Map
-          ? english['narrator'] ?? ''
+          ? english['narrator']?.toString() ?? ''
           : '',
       'english_text': english is Map
-          ? english['text'] ?? ''
+          ? english['text']?.toString() ?? ''
           : '',
       'source': 'AhmedBaset/hadith-json',
       'source_version': 'v1.2.0',
