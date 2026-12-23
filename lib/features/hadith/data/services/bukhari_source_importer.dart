@@ -2,33 +2,17 @@
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
+import 'package:sqflite/sqflite.dart';
 
 import '../../../../core/database/database_helper.dart';
-import '../../../books/data/repositories/book_repository.dart';
-import '../../../books/data/repositories/chapter_repository.dart';
 import '../../../books/domain/models/book.dart';
 import '../../../books/domain/models/chapter.dart';
 import '../mappers/source_dataset_parser.dart';
 import '../mappers/source_hadith_record_mapper.dart';
-import '../repositories/hadith_repository.dart';
 import '../../domain/models/hadith.dart';
 import '../validators/hadith_integrity_validator.dart';
 
 class BukhariSourceImporter {
-  final BookRepository _bookRepository;
-  final ChapterRepository _chapterRepository;
-  final HadithRepository _hadithRepository;
-
-  BukhariSourceImporter({
-    BookRepository? bookRepository,
-    ChapterRepository? chapterRepository,
-    HadithRepository? hadithRepository,
-  })  : _bookRepository = bookRepository ?? BookRepository(),
-        _chapterRepository =
-            chapterRepository ?? ChapterRepository(),
-        _hadithRepository =
-            hadithRepository ?? HadithRepository();
-
   Future<Map<String, int>> importLocal() async {
     final jsonText = await rootBundle.loadString(
       'assets/data/bukhari_source.json',
@@ -45,16 +29,20 @@ class BukhariSourceImporter {
     }
 
     final metadata = decoded['metadata'];
+    final bookId = decoded['id'];
+
+    if (bookId is! int) {
+      throw const FormatException(
+        'معرّف الكتاب غير صحيح',
+      );
+    }
+
     final arabicMetadata =
         metadata is Map ? metadata['arabic'] : null;
 
-    final bookId = decoded['id'];
-    if (bookId is! int) {
-      throw const FormatException('معرّف الكتاب غير صحيح');
-    }
-
     final bookName = arabicMetadata is Map
-        ? arabicMetadata['title']?.toString() ?? 'صحيح البخاري'
+        ? arabicMetadata['title']?.toString() ??
+            'صحيح البخاري'
         : 'صحيح البخاري';
 
     final sourceChapters = decoded['chapters'] as List;
@@ -63,18 +51,18 @@ class BukhariSourceImporter {
     for (final item in sourceChapters) {
       if (item is! Map ||
           item['id'] is! int ||
-          item['bookId'] is! int ||
+          item['bookId'] != bookId ||
           item['arabic'] is! String ||
           (item['arabic'] as String).trim().isEmpty) {
         throw const FormatException(
-          'يوجد باب ببيانات ناقصة في المصدر',
+          'بيانات أحد الأبواب غير صحيحة',
         );
       }
 
       chapters.add(
         Chapter(
           id: item['id'].toString(),
-          bookId: item['bookId'].toString(),
+          bookId: bookId.toString(),
           name: item['arabic'].toString(),
           order: item['id'] as int,
           description: item['english']?.toString(),
@@ -82,7 +70,8 @@ class BukhariSourceImporter {
       );
     }
 
-    final sourceHadiths = SourceDatasetParser.parse(jsonText);
+    final sourceHadiths =
+        SourceDatasetParser.parse(jsonText);
 
     final expectedCount =
         metadata is Map ? metadata['length'] : null;
@@ -101,19 +90,22 @@ class BukhariSourceImporter {
       );
     }
 
-    final chapterIds = chapters.map((item) => item.id).toSet();
+    final chapterIds =
+        chapters.map((item) => item.id).toSet();
 
     for (final hadith in sourceHadiths) {
-      if (!chapterIds.contains(hadith['chapterId'].toString())) {
+      if (hadith['bookId'] != bookId ||
+          !chapterIds.contains(
+            hadith['chapterId'].toString(),
+          )) {
         throw FormatException(
-          'الباب غير موجود للحديث رقم ${hadith['id']}',
+          'تصنيف الحديث رقم ${hadith['id']} غير صحيح',
         );
       }
     }
 
-    final errors = HadithIntegrityValidator.validate(
-      sourceHadiths,
-    );
+    final errors =
+        HadithIntegrityValidator.validate(sourceHadiths);
 
     if (errors.isNotEmpty) {
       throw FormatException(
@@ -126,16 +118,42 @@ class BukhariSourceImporter {
         .map(Hadith.fromJson)
         .toList();
 
-    await _bookRepository.insertBook(
-      Book(
-        id: bookId.toString(),
-        name: bookName,
-        order: 1,
-      ),
-    );
+    final db = await DatabaseHelper.instance.database;
 
-    await _chapterRepository.insertChapters(chapters);
-    await _hadithRepository.insertHadiths(hadiths);
+    await db.transaction((txn) async {
+      await txn.insert(
+        'books',
+        Book(
+          id: bookId.toString(),
+          name: bookName,
+          order: 1,
+        ).toJson(),
+        conflictAlgorithm: ConflictAlgorithm.ignore,
+      );
+
+      final batch = txn.batch();
+
+      for (final chapter in chapters) {
+        batch.insert(
+          'chapters',
+          chapter.toJson(),
+          conflictAlgorithm: ConflictAlgorithm.ignore,
+        );
+      }
+
+      for (final hadith in hadiths) {
+        final row = hadith.toJson()
+          ..remove('narrators');
+
+        batch.insert(
+          'hadiths',
+          row,
+          conflictAlgorithm: ConflictAlgorithm.ignore,
+        );
+      }
+
+      await batch.commit(noResult: true);
+    });
 
     return {
       'books': 1,
