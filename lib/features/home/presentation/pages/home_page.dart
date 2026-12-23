@@ -1,11 +1,33 @@
 
 import 'package:flutter/material.dart';
 
+import '../../../books/presentation/pages/books_page.dart';
+import '../../../search/presentation/pages/search_page.dart';
+import '../../../downloads/presentation/pages/downloads_page.dart';
+
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
 
   static const Color primaryColor = Color(0xFF073B87);
   static const Color backgroundColor = Color(0xFFF3F6FA);
+
+  void _openPage(BuildContext context, Widget page) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => page),
+    );
+  }
+
+  void _showComingSoon(BuildContext context, String section) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          'قسم $section قيد التجهيز وسيتم تفعيله.',
+          textDirection: TextDirection.rtl,
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -39,35 +61,45 @@ class HomePage extends StatelessWidget {
               style: TextStyle(fontSize: 14),
             ),
             const SizedBox(height: 24),
+
             _buildMenuCard(
               context,
               Icons.menu_book,
               'كتب صحيح البخاري',
               'الكتب والأبواب والأحاديث',
+              () => _openPage(context, const BooksPage()),
             ),
+
             _buildMenuCard(
               context,
               Icons.search,
               'البحث في الموسوعة',
               'ابحث عن حديث أو راوٍ أو كلمة',
+              () => _openPage(context, const SearchPage()),
             ),
+
             _buildMenuCard(
               context,
               Icons.people,
               'علم الرجال',
               'الرواة والجرح والتعديل',
+              () => _showComingSoon(context, 'علم الرجال'),
             ),
+
             _buildMenuCard(
               context,
               Icons.library_books,
               'المراجع العلمية',
               'مصادر الموسوعة ومراجعها',
+              () => _showComingSoon(context, 'المراجع العلمية'),
             ),
+
             _buildMenuCard(
               context,
               Icons.download,
               'المحتوى المحمّل',
               'قراءة الموسوعة دون إنترنت',
+              () => _openPage(context, const DownloadsPage()),
             ),
           ],
         ),
@@ -80,26 +112,34 @@ class HomePage extends StatelessWidget {
     IconData icon,
     String title,
     String subtitle,
+    VoidCallback onTap,
   ) {
     return Card(
       color: Colors.white,
       margin: const EdgeInsets.only(bottom: 12),
       child: ListTile(
-        leading: const Icon(
-          Icons.circle,
-          color: primaryColor,
-          size: 0,
+        onTap: onTap,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 20,
+          vertical: 8,
         ),
-        title: Row(
-          children: [
-            Icon(icon, color: primaryColor),
-            const SizedBox(width: 12),
-            Expanded(child: Text(title)),
-          ],
+        leading: Icon(
+          icon,
+          color: primaryColor,
+          size: 30,
+        ),
+        title: Text(
+          title,
+          style: const TextStyle(fontSize: 18),
         ),
         subtitle: Padding(
           padding: const EdgeInsets.only(top: 6),
           child: Text(subtitle),
+        ),
+        trailing: const Icon(
+          Icons.arrow_forward_ios,
+          size: 17,
+          color: primaryColor,
         ),
       ),
     );
