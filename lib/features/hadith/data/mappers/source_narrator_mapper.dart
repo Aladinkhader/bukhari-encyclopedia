@@ -1,18 +1,17 @@
-
 class SourceNarratorMapper {
   static Map<String, dynamic> map(
     Map<String, dynamic> hadith,
   ) {
+    final english = hadith['english'];
+
     return {
-      'hadith_id': hadith['id'],
-      'source_text': hadith['arabic'] ?? '',
-      'english_narrator':
-          (hadith['english'] is Map)
-              ? hadith['english']['narrator'] ?? ''
-              : '',
-      'narrators': <Map<String, dynamic>>[],
-      'verified': false,
-      'needs_review': true,
+      'hadith_id': hadith['id'].toString(),
+      'source_text': hadith['arabic']?.toString() ?? '',
+      'english_narrator': english is Map
+          ? english['narrator']?.toString() ?? ''
+          : '',
+      'verified': 0,
+      'needs_review': 1,
     };
   }
 
@@ -20,8 +19,8 @@ class SourceNarratorMapper {
     List<dynamic> hadiths,
   ) {
     return hadiths
-        .whereType<Map<String, dynamic>>()
-        .map(map)
+        .whereType<Map>()
+        .map((item) => map(Map<String, dynamic>.from(item)))
         .toList();
   }
 }
