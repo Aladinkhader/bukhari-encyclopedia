@@ -30,9 +30,14 @@ class _DataImportPageState extends State<DataImportPage> {
 
       if (!mounted) return;
 
+      final scienceCount = results['science_contents'] ?? 0;
+
       setState(() {
         _results = results;
-        _message = 'اكتمل استيراد البيانات بنجاح.';
+        _message = scienceCount > 0
+            ? 'تم استيراد الأحاديث والمواد العلمية الموجودة.'
+            : 'تم استيراد بيانات الأحاديث، لكن لم تُضف '
+                'مواد العلوم والشروح بعد.';
       });
     } catch (error) {
       if (!mounted) return;
@@ -51,6 +56,8 @@ class _DataImportPageState extends State<DataImportPage> {
 
   @override
   Widget build(BuildContext context) {
+    final scienceCount = _results?['science_contents'] ?? 0;
+
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
@@ -77,7 +84,7 @@ class _DataImportPageState extends State<DataImportPage> {
             ),
             const SizedBox(height: 12),
             const Text(
-              'يتم جلب الأحاديث والكتب من مصدر البيانات المعتمد '
+              'يتم جلب الأحاديث والكتب من مصدر البيانات '
               'وحفظها في قاعدة البيانات المحلية على الجهاز. '
               'يتطلب ذلك اتصالاً بالإنترنت.',
               textAlign: TextAlign.center,
@@ -127,7 +134,7 @@ class _DataImportPageState extends State<DataImportPage> {
               for (final entry in _results!.entries)
                 ListTile(
                   dense: true,
-                  title: Text(entry.key),
+                  title: Text(_label(entry.key)),
                   trailing: Text(
                     entry.value.toString(),
                     style: const TextStyle(
@@ -136,10 +143,35 @@ class _DataImportPageState extends State<DataImportPage> {
                     ),
                   ),
                 ),
+              if (scienceCount == 0)
+                const Padding(
+                  padding: EdgeInsets.only(top: 12),
+                  child: Text(
+                    'تنبيه: ملف المواد العلمية لا يحتوي حالياً '
+                    'على شروح أو فوائد مدخلة.',
+                    style: TextStyle(
+                      color: Colors.deepOrange,
+                      height: 1.7,
+                    ),
+                  ),
+                ),
             ],
           ],
         ),
       ),
     );
+  }
+
+  String _label(String key) {
+    const labels = {
+      'books': 'الكتب',
+      'chapters': 'الكتب والأقسام',
+      'hadiths': 'الأحاديث',
+      'narrator_source_records': 'سجلات مصادر الرواة',
+      'sanad_candidates': 'الأسماء المرشحة للمراجعة',
+      'science_contents': 'المواد العلمية',
+    };
+
+    return labels[key] ?? key;
   }
 }
