@@ -8,7 +8,7 @@ import '../../domain/models/hadith.dart';
 import '../../domain/models/hadith_narrator.dart';
 import '../widgets/narrator_name_button.dart';
 
-class HadithDetailsPage extends StatelessWidget {
+class HadithDetailsPage extends StatefulWidget {
   final Hadith hadith;
 
   const HadithDetailsPage({
@@ -17,15 +17,35 @@ class HadithDetailsPage extends StatelessWidget {
   });
 
   @override
+  State<HadithDetailsPage> createState() => _HadithDetailsPageState();
+}
+
+class _HadithDetailsPageState extends State<HadithDetailsPage> {
+  String? selectedSection;
+
+  final List<String> sections = const [
+    'شرح الحديث',
+    'اللغة',
+    'النحو والإعراب',
+    'علم الرجال',
+    'الشعر',
+    'فقه الحديث',
+    'فقه التراجم',
+  ];
+
+  @override
   Widget build(BuildContext context) {
+    final hadith = widget.hadith;
+
     return Scaffold(
       appBar: AppBar(
         title: Text('الحديث رقم ${hadith.hadithNumber}'),
+        centerTitle: true,
       ),
       body: Directionality(
         textDirection: TextDirection.rtl,
         child: ListView(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.all(18),
           children: [
             Text(
               'نص الحديث',
@@ -36,6 +56,7 @@ class HadithDetailsPage extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 16),
+
             if (hadith.sanadIntro.isNotEmpty) ...[
               Text(
                 hadith.sanadIntro,
@@ -43,16 +64,8 @@ class HadithDetailsPage extends StatelessWidget {
               ),
               const SizedBox(height: 12),
             ],
+
             if (hadith.narrators.isNotEmpty) ...[
-              Text(
-                'سلسلة الإسناد',
-                style: TextStyle(
-                  color: AppColors.primary,
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 10),
               Wrap(
                 spacing: 5,
                 runSpacing: 10,
@@ -61,17 +74,116 @@ class HadithDetailsPage extends StatelessWidget {
                     NarratorInlineItem(narrator: narrator),
                 ],
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 18),
             ],
+
             const Divider(),
             const SizedBox(height: 12),
+
             Text(
               hadith.matn,
               textAlign: TextAlign.justify,
-              style: const TextStyle(fontSize: 19, height: 2),
+              style: const TextStyle(
+                fontSize: 19,
+                height: 2,
+                color: Color(0xFF263238),
+              ),
             ),
-            if (hadith.notes != null &&
-                hadith.notes!.isNotEmpty) ...[
+
+            const SizedBox(height: 26),
+
+            if (selectedSection == null) ...[
+              Text(
+                'علوم الحديث',
+                style: TextStyle(
+                  color: AppColors.primary,
+                  fontSize: 19,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 10,
+                children: sections.map((section) {
+                  return InkWell(
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: () {
+                      setState(() {
+                        selectedSection = section;
+                      });
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 12,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.primary.withValues(alpha: 0.08),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: AppColors.primary.withValues(alpha: 0.18),
+                        ),
+                      ),
+                      child: Text(
+                        section,
+                        style: TextStyle(
+                          color: AppColors.primary,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 14,
+                        ),
+                      ),
+                    ),
+                  );
+                }).toList(),
+              ),
+            ] else ...[
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      selectedSection!,
+                      style: TextStyle(
+                        color: AppColors.primary,
+                        fontSize: 19,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: () {
+                      setState(() {
+                        selectedSection = null;
+                      });
+                    },
+                    icon: Icon(
+                      Icons.keyboard_arrow_up,
+                      color: AppColors.primary,
+                      size: 30,
+                    ),
+                  ),
+                ],
+              ),
+              const Divider(),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withValues(alpha: 0.04),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Text(
+                  'سيُعرض محتوى هذا القسم هنا.',
+                  style: TextStyle(
+                    fontSize: 15,
+                    height: 1.8,
+                    color: Color(0xFF59636E),
+                  ),
+                ),
+              ),
+            ],
+
+            if (hadith.notes != null && hadith.notes!.isNotEmpty) ...[
               const SizedBox(height: 24),
               Text(
                 'ملاحظات',
@@ -154,10 +266,7 @@ class NarratorInlineItem extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (narrator.connectorBefore != null)
-              Text(
-                '${narrator.connectorBefore} ',
-                style: const TextStyle(height: 1.8),
-              ),
+              Text('${narrator.connectorBefore} '),
             NarratorNameButton(
               name: narrator.displayName,
               narratorId: narrator.narratorId,
