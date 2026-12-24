@@ -16,7 +16,7 @@ class DatabaseHelper {
 
     _database = await openDatabase(
       path,
-      version: 5,
+      version: 6,
       onConfigure: (db) async {
         await db.execute('PRAGMA foreign_keys = ON');
       },
@@ -109,7 +109,8 @@ class DatabaseHelper {
         publisher TEXT,
         publication_year TEXT,
         edition TEXT,
-        description TEXT
+        description TEXT,
+        url TEXT
       )
     ''');
 
@@ -225,6 +226,12 @@ class DatabaseHelper {
 
     if (oldVersion < 5) {
       await _createSanadCandidatesTable(db);
+    }
+
+    if (oldVersion < 6) {
+      await db.execute(
+        'ALTER TABLE reference_sources ADD COLUMN url TEXT',
+      );
     }
   }
 }
