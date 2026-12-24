@@ -1,4 +1,3 @@
-
 class ReferenceSource {
   final String id;
   final String title;
@@ -7,6 +6,7 @@ class ReferenceSource {
   final String? publicationYear;
   final String? edition;
   final String? description;
+  final String? url;
 
   const ReferenceSource({
     required this.id,
@@ -16,6 +16,7 @@ class ReferenceSource {
     this.publicationYear,
     this.edition,
     this.description,
+    this.url,
   });
 
   factory ReferenceSource.fromJson(Map<String, dynamic> json) {
@@ -36,6 +37,7 @@ class ReferenceSource {
       description: readString('description') ??
           readString('note') ??
           readString('type'),
+      url: readString('url'),
     );
   }
 
@@ -48,6 +50,7 @@ class ReferenceSource {
       'publication_year': publicationYear,
       'edition': edition,
       'description': description,
+      'url': url,
     };
   }
 }
