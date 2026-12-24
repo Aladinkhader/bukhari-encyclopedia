@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../hadith/presentation/pages/sanad_candidates_review_page.dart';
 
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});
@@ -140,6 +141,20 @@ class SettingsPage extends StatelessWidget {
                 'تعتمد الموسوعة على صحيح البخاري والمراجع العلمية الموثوقة، وستعرض بيانات المصادر وتفاصيلها في هذا القسم.',
               ),
             ),
+            _settingTile(
+              icon: Icons.fact_check_outlined,
+              title: 'مراجعة مرشحي الرواة',
+              subtitle: 'مراجعة الأسماء المستخرجة من الأسانيد',
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) =>
+                        const SanadCandidatesReviewPage(),
+                  ),
+                );
+              },
+            ),
             const SizedBox(height: 18),
             _sectionTitle('حول التطبيق'),
             _settingTile(
@@ -149,7 +164,7 @@ class SettingsPage extends StatelessWidget {
               onTap: () => _showInfo(
                 context,
                 'إصدار التطبيق',
-                'موسوعة صحيح البخاري\\nالإصدار 1.0.0',
+                'موسوعة صحيح البخاري\nالإصدار 1.0.0',
               ),
             ),
             const SizedBox(height: 28),
