@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/services/encyclopedia_content_loader.dart';
 import '../data/repositories/chapter_repository.dart';
 import '../domain/models/chapter.dart';
+import 'book_provider.dart';
 
 final chapterRepositoryProvider =
     Provider<ChapterRepository>((ref) {
@@ -13,6 +14,9 @@ final chapterRepositoryProvider =
 final chaptersProvider =
     FutureProvider.family<List<Chapter>, String>(
   (ref, bookId) async {
+    // Ensure the parent book exists before inserting chapters.
+    await ref.watch(booksProvider.future);
+
     final repository = ref.watch(chapterRepositoryProvider);
 
     var chapters = await repository.getChaptersByBookId(bookId);
