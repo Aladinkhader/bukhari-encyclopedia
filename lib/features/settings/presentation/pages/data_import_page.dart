@@ -1,0 +1,145 @@
+import 'package:flutter/material.dart';
+
+import '../../../../core/constants/app_colors.dart';
+import '../../../hadith/data/services/encyclopedia_data_importer.dart';
+
+class DataImportPage extends StatefulWidget {
+  const DataImportPage({super.key});
+
+  @override
+  State<DataImportPage> createState() => _DataImportPageState();
+}
+
+class _DataImportPageState extends State<DataImportPage> {
+  bool _loading = false;
+  String? _message;
+  Map<String, int>? _results;
+
+  Future<void> _importData() async {
+    if (_loading) return;
+
+    setState(() {
+      _loading = true;
+      _message = null;
+      _results = null;
+    });
+
+    try {
+      final results =
+          await EncyclopediaDataImporter().importAll();
+
+      if (!mounted) return;
+
+      setState(() {
+        _results = results;
+        _message = 'اكتمل استيراد البيانات بنجاح.';
+      });
+    } catch (error) {
+      if (!mounted) return;
+
+      setState(() {
+        _message = 'تعذر إكمال الاستيراد:\n$error';
+      });
+    } finally {
+      if (mounted) {
+        setState(() {
+          _loading = false;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('استيراد بيانات الموسوعة'),
+        ),
+        body: ListView(
+          padding: const EdgeInsets.all(18),
+          children: [
+            const Icon(
+              Icons.cloud_download_outlined,
+              size: 64,
+              color: AppColors.primary,
+            ),
+            const SizedBox(height: 18),
+            const Text(
+              'استيراد بيانات صحيح البخاري',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+                color: AppColors.primary,
+              ),
+            ),
+            const SizedBox(height: 12),
+            const Text(
+              'يتم جلب الأحاديث والكتب من مصدر البيانات المعتمد '
+              'وحفظها في قاعدة البيانات المحلية على الجهاز. '
+              'يتطلب ذلك اتصالاً بالإنترنت.',
+              textAlign: TextAlign.center,
+              style: TextStyle(height: 1.9),
+            ),
+            const SizedBox(height: 24),
+            FilledButton.icon(
+              onPressed: _loading ? null : _importData,
+              icon: _loading
+                  ? const SizedBox(
+                      width: 19,
+                      height: 19,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    )
+                  : const Icon(Icons.download),
+              label: Text(
+                _loading
+                    ? 'جارٍ استيراد البيانات...'
+                    : 'بدء الاستيراد',
+              ),
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                minimumSize: const Size.fromHeight(52),
+              ),
+            ),
+            if (_message != null) ...[
+              const SizedBox(height: 22),
+              Container(
+                padding: const EdgeInsets.all(15),
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withValues(
+                    alpha: 0.06,
+                  ),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Text(
+                  _message!,
+                  style: const TextStyle(height: 1.8),
+                ),
+              ),
+            ],
+            if (_results != null) ...[
+              const SizedBox(height: 16),
+              for (final entry in _results!.entries)
+                ListTile(
+                  dense: true,
+                  title: Text(entry.key),
+                  trailing: Text(
+                    entry.value.toString(),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.primary,
+                    ),
+                  ),
+                ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
