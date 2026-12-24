@@ -28,13 +28,11 @@ final hadithsByChapterProvider =
     FutureProvider.family<List<Hadith>, String>(
   (ref, chapterId) async {
     final repository = ref.watch(hadithRepositoryProvider);
-
     var hadiths =
         await repository.getHadithsByChapterId(chapterId);
 
     if (hadiths.isEmpty) {
       await _ensureBukhariImported();
-
       hadiths =
           await repository.getHadithsByChapterId(chapterId);
     }
@@ -47,8 +45,14 @@ final hadithsByBookProvider =
     FutureProvider.family<List<Hadith>, String>(
   (ref, bookId) async {
     final repository = ref.watch(hadithRepositoryProvider);
+    var hadiths = await repository.getHadithsByBookId(bookId);
 
-    return repository.getHadithsByBookId(bookId);
+    if (hadiths.isEmpty) {
+      await _ensureBukhariImported();
+      hadiths = await repository.getHadithsByBookId(bookId);
+    }
+
+    return hadiths;
   },
 );
 
@@ -56,7 +60,13 @@ final hadithDetailsProvider =
     FutureProvider.family<Hadith?, String>(
   (ref, hadithId) async {
     final repository = ref.watch(hadithRepositoryProvider);
+    var hadith = await repository.getHadithById(hadithId);
 
-    return repository.getHadithById(hadithId);
+    if (hadith == null) {
+      await _ensureBukhariImported();
+      hadith = await repository.getHadithById(hadithId);
+    }
+
+    return hadith;
   },
 );
