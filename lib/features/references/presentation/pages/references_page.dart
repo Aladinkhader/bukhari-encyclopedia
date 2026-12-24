@@ -25,8 +25,25 @@ class ReferencesPage extends ConsumerWidget {
       builder: (_) => ReferenceDetailsSheet(
         title: reference.title,
         author: reference.author,
-        book: reference.publisher ?? 'غير محدد',
-        location: reference.description ?? 'لم يحدد',
+        book: reference.publisher ?? reference.description ?? 'غير محدد',
+        location: [
+          if (reference.edition != null)
+            'الطبعة: ${reference.edition}',
+          if (reference.publicationYear != null)
+            'سنة النشر: ${reference.publicationYear}',
+          if (reference.description != null)
+            reference.description!,
+        ].join('\n').isEmpty
+            ? 'لا توجد ملاحظات إضافية.'
+            : [
+                if (reference.edition != null)
+                  'الطبعة: ${reference.edition}',
+                if (reference.publicationYear != null)
+                  'سنة النشر: ${reference.publicationYear}',
+                if (reference.description != null)
+                  reference.description!,
+              ].join('\n'),
+        url: reference.url,
       ),
     );
   }
