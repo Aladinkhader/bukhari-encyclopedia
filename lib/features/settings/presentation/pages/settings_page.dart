@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../hadith/presentation/pages/sanad_candidates_review_page.dart';
+import '../../../references/presentation/pages/references_page.dart';
 
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});
@@ -34,6 +35,13 @@ class SettingsPage extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+
+  void _openPage(BuildContext context, Widget page) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => page),
     );
   }
 
@@ -118,7 +126,7 @@ class SettingsPage extends StatelessWidget {
               onTap: () => _showInfo(
                 context,
                 'إدارة التنزيلات',
-                'ستتوفر هنا إدارة تنزيل الأحاديث وشروحها للاستخدام دون اتصال بالإنترنت.',
+                'يمكنك متابعة المحتوى المحفوظ من قسم التنزيلات.',
               ),
             ),
             _settingTile(
@@ -128,32 +136,26 @@ class SettingsPage extends StatelessWidget {
               onTap: () => _showInfo(
                 context,
                 'مساحة التخزين',
-                'ستتوفر هنا معلومات حجم البيانات المحفوظة وإدارتها.',
+                'ستتوفر تفاصيل مساحة التخزين وإدارتها لاحقاً.',
               ),
             ),
             _settingTile(
               icon: Icons.library_books_outlined,
               title: 'المصادر والمراجع',
-              subtitle: 'المراجع العلمية للموسوعة',
-              onTap: () => _showInfo(
+              subtitle: 'عرض المراجع العلمية المسجلة',
+              onTap: () => _openPage(
                 context,
-                'المصادر والمراجع',
-                'تعتمد الموسوعة على صحيح البخاري والمراجع العلمية الموثوقة، وستعرض بيانات المصادر وتفاصيلها في هذا القسم.',
+                const ReferencesPage(),
               ),
             ),
             _settingTile(
               icon: Icons.fact_check_outlined,
               title: 'مراجعة مرشحي الرواة',
               subtitle: 'مراجعة الأسماء المستخرجة من الأسانيد',
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) =>
-                        const SanadCandidatesReviewPage(),
-                  ),
-                );
-              },
+              onTap: () => _openPage(
+                context,
+                const SanadCandidatesReviewPage(),
+              ),
             ),
             const SizedBox(height: 18),
             _sectionTitle('حول التطبيق'),
