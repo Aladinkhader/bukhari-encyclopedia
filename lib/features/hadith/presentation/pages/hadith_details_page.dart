@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -7,6 +6,7 @@ import '../../../narrators/providers/narrator_provider.dart';
 import '../../domain/models/hadith.dart';
 import '../../domain/models/hadith_narrator.dart';
 import '../widgets/narrator_name_button.dart';
+import '../widgets/source_narrator_notice.dart';
 
 class HadithDetailsPage extends StatefulWidget {
   final Hadith hadith;
@@ -17,10 +17,12 @@ class HadithDetailsPage extends StatefulWidget {
   });
 
   @override
-  State<HadithDetailsPage> createState() => _HadithDetailsPageState();
+  State<HadithDetailsPage> createState() =>
+      _HadithDetailsPageState();
 }
 
-class _HadithDetailsPageState extends State<HadithDetailsPage> {
+class _HadithDetailsPageState
+    extends State<HadithDetailsPage> {
   String? selectedSection;
 
   final List<String> sections = const [
@@ -60,7 +62,10 @@ class _HadithDetailsPageState extends State<HadithDetailsPage> {
             if (hadith.sanadIntro.isNotEmpty) ...[
               Text(
                 hadith.sanadIntro,
-                style: const TextStyle(fontSize: 17, height: 2),
+                style: const TextStyle(
+                  fontSize: 17,
+                  height: 2,
+                ),
               ),
               const SizedBox(height: 12),
             ],
@@ -88,6 +93,12 @@ class _HadithDetailsPageState extends State<HadithDetailsPage> {
                 height: 2,
                 color: Color(0xFF263238),
               ),
+            ),
+
+            const SizedBox(height: 18),
+
+            SourceNarratorNotice(
+              hadithId: hadith.id,
             ),
 
             const SizedBox(height: 26),
@@ -119,10 +130,14 @@ class _HadithDetailsPageState extends State<HadithDetailsPage> {
                         vertical: 12,
                       ),
                       decoration: BoxDecoration(
-                        color: AppColors.primary.withValues(alpha: 0.08),
+                        color: AppColors.primary.withValues(
+                          alpha: 0.08,
+                        ),
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
-                          color: AppColors.primary.withValues(alpha: 0.18),
+                          color: AppColors.primary.withValues(
+                            alpha: 0.18,
+                          ),
                         ),
                       ),
                       child: Text(
@@ -169,7 +184,9 @@ class _HadithDetailsPageState extends State<HadithDetailsPage> {
                 width: double.infinity,
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: AppColors.primary.withValues(alpha: 0.04),
+                  color: AppColors.primary.withValues(
+                    alpha: 0.04,
+                  ),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: const Text(
@@ -183,7 +200,8 @@ class _HadithDetailsPageState extends State<HadithDetailsPage> {
               ),
             ],
 
-            if (hadith.notes != null && hadith.notes!.isNotEmpty) ...[
+            if (hadith.notes != null &&
+                hadith.notes!.isNotEmpty) ...[
               const SizedBox(height: 24),
               Text(
                 'ملاحظات',
