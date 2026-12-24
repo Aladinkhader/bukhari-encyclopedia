@@ -1,4 +1,3 @@
-
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
@@ -10,6 +9,7 @@ import '../../../books/domain/models/chapter.dart';
 import '../../domain/models/hadith.dart';
 import '../mappers/source_dataset_parser.dart';
 import '../mappers/source_hadith_record_mapper.dart';
+import '../mappers/source_narrator_mapper.dart';
 import '../validators/hadith_integrity_validator.dart';
 
 class BukhariSourceImporter {
@@ -115,6 +115,9 @@ class BukhariSourceImporter {
         .map(Hadith.fromJson)
         .toList();
 
+    final sourceNarratorRecords =
+        SourceNarratorMapper.mapList(sourceHadiths);
+
     final db = await DatabaseHelper.instance.database;
 
     await db.transaction((txn) async {
@@ -148,6 +151,14 @@ class BukhariSourceImporter {
         );
       }
 
+      for (final record in sourceNarratorRecords) {
+        batch.insert(
+          'narrator_source_records',
+          record,
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
+      }
+
       await batch.commit(noResult: true);
     });
 
@@ -155,6 +166,7 @@ class BukhariSourceImporter {
       'books': 1,
       'chapters': chapters.length,
       'hadiths': hadiths.length,
+      'narrator_source_records': sourceNarratorRecords.length,
     };
   }
 }
