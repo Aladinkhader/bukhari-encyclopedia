@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../../core/constants/app_colors.dart';
 
@@ -17,6 +18,21 @@ class ReferenceDetailsSheet extends StatelessWidget {
     required this.location,
     this.url,
   });
+
+  Future<void> _copyUrl(BuildContext context) async {
+    if (url == null || url!.isEmpty) return;
+
+    await Clipboard.setData(ClipboardData(text: url!));
+
+    if (!context.mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('تم نسخ رابط المرجع'),
+        duration: Duration(seconds: 2),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -38,9 +54,9 @@ class ReferenceDetailsSheet extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 20),
-              Text(
+              const Text(
                 'تفاصيل المرجع',
-                style: const TextStyle(
+                style: TextStyle(
                   color: AppColors.primary,
                   fontSize: 21,
                   fontWeight: FontWeight.bold,
@@ -61,12 +77,33 @@ class ReferenceDetailsSheet extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 6),
-                SelectableText(
-                  url!,
-                  textDirection: TextDirection.ltr,
-                  style: const TextStyle(
-                    color: AppColors.primary,
-                    height: 1.6,
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: AppColors.background,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: SelectableText(
+                          url!,
+                          textDirection: TextDirection.ltr,
+                          style: const TextStyle(
+                            color: AppColors.primary,
+                            height: 1.6,
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'نسخ الرابط',
+                        onPressed: () => _copyUrl(context),
+                        icon: const Icon(
+                          Icons.copy_rounded,
+                          color: AppColors.primary,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
