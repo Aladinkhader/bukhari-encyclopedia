@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -11,6 +10,7 @@ class BooksPage extends ConsumerWidget {
   const BooksPage({super.key});
 
   static const Color primaryColor = Color(0xFF073B87);
+  static const Color cyanColor = Color(0xFF08BCEB);
   static const Color backgroundColor = Color(0xFFF3F6FA);
 
   @override
@@ -50,51 +50,80 @@ class BooksPage extends ConsumerWidget {
             return ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                const Text(
-                  'كتب الجامع الصحيح',
-                  style: TextStyle(
-                    color: primaryColor,
-                    fontSize: 21,
-                    fontWeight: FontWeight.bold,
+                Container(
+                  padding: const EdgeInsets.all(18),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [
+                        primaryColor,
+                        Color(0xFF087DB5),
+                      ],
+                    ),
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'الجامع الصحيح',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 21,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        '${books.length} كتاباً',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 14,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      const Text(
+                        'اختر الكتاب لعرض أحاديثه.',
+                        style: TextStyle(
+                          color: Colors.white70,
+                          height: 1.6,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 6),
-                Text(
-                  '${books.length} كتاباً',
-                  style: const TextStyle(
-                    color: Colors.black54,
-                    fontSize: 14,
-                  ),
-                ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 18),
                 ...books.map((book) {
                   return Card(
                     color: Colors.white,
                     margin: const EdgeInsets.only(bottom: 10),
                     elevation: 1,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(14),
                     ),
                     child: ListTile(
-                      contentPadding: const EdgeInsets.symmetric(
+                      contentPadding:
+                          const EdgeInsets.symmetric(
                         horizontal: 16,
-                        vertical: 7,
+                        vertical: 8,
                       ),
                       leading: CircleAvatar(
-                        backgroundColor: primaryColor,
-                        foregroundColor: Colors.white,
+                        backgroundColor:
+                            primaryColor.withValues(alpha: 0.09),
+                        foregroundColor: primaryColor,
                         child: Text('${book.order}'),
                       ),
                       title: Text(
                         book.name.replaceFirst('كتاب ', ''),
                         style: const TextStyle(
+                          color: primaryColor,
                           fontWeight: FontWeight.bold,
                           fontSize: 16,
                         ),
                       ),
+                      subtitle: const Text('عرض أحاديث الكتاب'),
                       trailing: const Icon(
                         Icons.arrow_back_ios_new,
-                        color: primaryColor,
+                        color: cyanColor,
                         size: 18,
                       ),
                       onTap: () async {
@@ -115,7 +144,8 @@ class BooksPage extends ConsumerWidget {
                                   Navigator.push(
                                     context,
                                     MaterialPageRoute(
-                                      builder: (_) => HadithDetailsPage(
+                                      builder: (_) =>
+                                          HadithDetailsPage(
                                         hadith: hadith,
                                       ),
                                     ),
@@ -127,9 +157,12 @@ class BooksPage extends ConsumerWidget {
                         } catch (error) {
                           if (!context.mounted) return;
 
-                          ScaffoldMessenger.of(context).showSnackBar(
+                          ScaffoldMessenger.of(context)
+                              .showSnackBar(
                             SnackBar(
-                              content: Text('تعذر تحميل الأحاديث: $error'),
+                              content: Text(
+                                'تعذر تحميل الأحاديث: $error',
+                              ),
                             ),
                           );
                         }
