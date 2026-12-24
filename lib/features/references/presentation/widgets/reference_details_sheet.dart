@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import '../../../../core/constants/app_colors.dart';
@@ -28,9 +27,20 @@ class ReferenceDetailsSheet extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              Center(
+                child: Container(
+                  width: 42,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: Colors.black26,
+                    borderRadius: BorderRadius.circular(5),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 20),
               Text(
-                'مرجع المعلومة',
-                style: TextStyle(
+                'تفاصيل المرجع',
+                style: const TextStyle(
                   color: AppColors.primary,
                   fontSize: 21,
                   fontWeight: FontWeight.bold,
@@ -38,16 +48,29 @@ class ReferenceDetailsSheet extends StatelessWidget {
               ),
               const SizedBox(height: 18),
               _item('المصدر', title),
-              _item('المؤلف', author),
-              _item('الكتاب', book),
-              _item('موضع المعلومة', location),
-              if (url != null && url!.isNotEmpty)
+              _item('المؤلف أو الجهة', author),
+              _item('الناشر أو نوع المصدر', book),
+              _item('ملاحظات', location),
+              if (url != null && url!.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                const Text(
+                  'الرابط الإلكتروني',
+                  style: TextStyle(
+                    color: AppColors.primary,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 6),
                 SelectableText(
                   url!,
                   textDirection: TextDirection.ltr,
-                  style: TextStyle(color: AppColors.primary),
+                  style: const TextStyle(
+                    color: AppColors.primary,
+                    height: 1.6,
+                  ),
                 ),
-              const SizedBox(height: 12),
+              ],
+              const SizedBox(height: 18),
               TextButton(
                 onPressed: () => Navigator.pop(context),
                 child: const Text('إغلاق'),
@@ -67,7 +90,7 @@ class ReferenceDetailsSheet extends StatelessWidget {
         children: [
           Text(
             label,
-            style: TextStyle(
+            style: const TextStyle(
               color: AppColors.primary,
               fontWeight: FontWeight.bold,
             ),
@@ -76,6 +99,10 @@ class ReferenceDetailsSheet extends StatelessWidget {
           Text(
             value,
             textDirection: TextDirection.rtl,
+            style: const TextStyle(
+              height: 1.7,
+              color: Color(0xFF45515D),
+            ),
           ),
         ],
       ),
