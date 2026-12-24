@@ -4,9 +4,32 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../domain/models/reference_source.dart';
 import '../../providers/reference_provider.dart';
+import '../widgets/reference_details_sheet.dart';
 
 class ReferencesPage extends ConsumerWidget {
   const ReferencesPage({super.key});
+
+  void _showDetails(
+    BuildContext context,
+    ReferenceSource reference,
+  ) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(22),
+        ),
+      ),
+      builder: (_) => ReferenceDetailsSheet(
+        title: reference.title,
+        author: reference.author,
+        book: reference.publisher ?? 'غير محدد',
+        location: reference.description ?? 'لم يحدد',
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -89,8 +112,8 @@ class ReferencesPage extends ConsumerWidget {
                         ),
                         SizedBox(height: 6),
                         Text(
-                          'المصادر التي تستند إليها الموسوعة في عرض '
-                          'الأحاديث والمعلومات العلمية.',
+                          'المصادر التي تستند إليها الموسوعة '
+                          'في عرض الأحاديث والمعلومات العلمية.',
                           style: TextStyle(
                             color: Colors.white,
                             height: 1.7,
@@ -111,7 +134,13 @@ class ReferencesPage extends ConsumerWidget {
                   ),
                   const SizedBox(height: 12),
                   for (final reference in items)
-                    _ReferenceCard(reference: reference),
+                    _ReferenceCard(
+                      reference: reference,
+                      onTap: () => _showDetails(
+                        context,
+                        reference,
+                      ),
+                    ),
                   const SizedBox(height: 20),
                   const Text(
                     'تُراجع بيانات المراجع وتفاصيل الطبعات '
@@ -135,9 +164,11 @@ class ReferencesPage extends ConsumerWidget {
 
 class _ReferenceCard extends StatelessWidget {
   final ReferenceSource reference;
+  final VoidCallback onTap;
 
   const _ReferenceCard({
     required this.reference,
+    required this.onTap,
   });
 
   @override
@@ -148,67 +179,39 @@ class _ReferenceCard extends StatelessWidget {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(15),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                const Icon(
-                  Icons.library_books_outlined,
-                  color: AppColors.primary,
-                  size: 25,
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    reference.title,
-                    style: const TextStyle(
-                      color: AppColors.primary,
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            _detail('المؤلف أو الجهة', reference.author),
-            if (reference.publisher != null)
-              _detail('الناشر', reference.publisher!),
-            if (reference.publicationYear != null)
-              _detail('سنة النشر', reference.publicationYear!),
-            if (reference.edition != null)
-              _detail('الطبعة', reference.edition!),
-            if (reference.description != null)
-              _detail('ملاحظات', reference.description!),
-          ],
+      child: ListTile(
+        onTap: onTap,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 15,
+          vertical: 10,
         ),
-      ),
-    );
-  }
-
-  Widget _detail(String label, String value) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
-      child: RichText(
-        text: TextSpan(
+        leading: const Icon(
+          Icons.library_books_outlined,
+          color: AppColors.primary,
+          size: 27,
+        ),
+        title: Text(
+          reference.title,
           style: const TextStyle(
-            color: Color(0xFF45515D),
-            fontSize: 13,
-            height: 1.6,
+            color: AppColors.primary,
+            fontSize: 15,
+            fontWeight: FontWeight.bold,
           ),
-          children: [
-            TextSpan(
-              text: '$label: ',
-              style: const TextStyle(
-                color: AppColors.primary,
-                fontWeight: FontWeight.bold,
-              ),
+        ),
+        subtitle: Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Text(
+            reference.author,
+            style: const TextStyle(
+              color: Color(0xFF45515D),
+              fontSize: 12,
             ),
-            TextSpan(text: value),
-          ],
+          ),
+        ),
+        trailing: const Icon(
+          Icons.arrow_back_ios_new,
+          size: 15,
+          color: Colors.black45,
         ),
       ),
     );
