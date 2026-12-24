@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import '../../../../core/constants/app_colors.dart';
@@ -6,50 +5,220 @@ import '../../../../core/constants/app_colors.dart';
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});
 
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('الإعدادات'),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          const ListTile(
-            leading: Icon(Icons.info_outline),
-            title: Text('عن الموسوعة'),
-            subtitle: Text('موسوعة صحيح الإمام البخاري'),
+  void _showInfo(
+    BuildContext context,
+    String title,
+    String message,
+  ) {
+    showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(
+          title,
+          textAlign: TextAlign.right,
+          style: const TextStyle(
+            color: AppColors.primary,
+            fontWeight: FontWeight.bold,
           ),
-          const Divider(),
-          ListTile(
-            leading: const Icon(Icons.palette_outlined),
-            title: const Text('مظهر التطبيق'),
-            subtitle: const Text('الألوان والخطوط'),
-            onTap: () {},
-          ),
-          ListTile(
-            leading: const Icon(Icons.download_outlined),
-            title: const Text('إدارة التنزيلات'),
-            subtitle: const Text('المحتوى المحفوظ دون إنترنت'),
-            onTap: () {},
-          ),
-          ListTile(
-            leading: const Icon(Icons.storage_outlined),
-            title: const Text('مساحة التخزين'),
-            subtitle: const Text('إدارة الملفات المحلية'),
-            onTap: () {},
-          ),
-          const Divider(),
-          ListTile(
-            leading: Icon(
-              Icons.menu_book_outlined,
-              color: AppColors.primary,
-            ),
-            title: const Text('مصادر الموسوعة'),
-            subtitle: const Text('المراجع العلمية المعتمدة'),
-            onTap: () {},
+        ),
+        content: Text(
+          message,
+          textAlign: TextAlign.right,
+          style: const TextStyle(height: 1.8),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('حسناً'),
           ),
         ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Scaffold(
+        backgroundColor: AppColors.background,
+        appBar: AppBar(
+          title: const Text('الإعدادات'),
+        ),
+        body: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            Container(
+              padding: const EdgeInsets.all(22),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [
+                    Color(0xFF073B87),
+                    Color(0xFF087DB5),
+                  ],
+                ),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: const Column(
+                children: [
+                  Icon(
+                    Icons.menu_book_rounded,
+                    color: Colors.white,
+                    size: 42,
+                  ),
+                  SizedBox(height: 12),
+                  Text(
+                    'موسوعة صحيح البخاري',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 21,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  SizedBox(height: 6),
+                  Text(
+                    'رفيقك في قراءة صحيح الإمام البخاري',
+                    style: TextStyle(
+                      color: Colors.white70,
+                      fontSize: 13,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 24),
+            _sectionTitle('عام'),
+            _settingTile(
+              icon: Icons.info_outline,
+              title: 'عن الموسوعة',
+              subtitle: 'التعريف بالتطبيق وأهدافه',
+              onTap: () => _showInfo(
+                context,
+                'عن الموسوعة',
+                'موسوعة علمية متخصصة في صحيح الإمام البخاري، تهدف إلى تيسير قراءة الأحاديث وفهمها والانتفاع بعلومها.',
+              ),
+            ),
+            _settingTile(
+              icon: Icons.palette_outlined,
+              title: 'المظهر والألوان',
+              subtitle: 'هوية الموسوعة البصرية',
+              onTap: () => _showInfo(
+                context,
+                'المظهر والألوان',
+                'تعتمد الموسوعة اللون الأزرق الملكي والأزرق السماوي والأبيض، مع لمسات ذهبية هادئة.',
+              ),
+            ),
+            const SizedBox(height: 18),
+            _sectionTitle('المحتوى'),
+            _settingTile(
+              icon: Icons.download_outlined,
+              title: 'إدارة التنزيلات',
+              subtitle: 'المحتوى المحفوظ دون إنترنت',
+              onTap: () => _showInfo(
+                context,
+                'إدارة التنزيلات',
+                'ستتوفر هنا إدارة تنزيل الأحاديث وشروحها للاستخدام دون اتصال بالإنترنت.',
+              ),
+            ),
+            _settingTile(
+              icon: Icons.storage_outlined,
+              title: 'مساحة التخزين',
+              subtitle: 'إدارة البيانات المحلية',
+              onTap: () => _showInfo(
+                context,
+                'مساحة التخزين',
+                'ستتوفر هنا معلومات حجم البيانات المحفوظة وإدارتها.',
+              ),
+            ),
+            _settingTile(
+              icon: Icons.library_books_outlined,
+              title: 'المصادر والمراجع',
+              subtitle: 'المراجع العلمية للموسوعة',
+              onTap: () => _showInfo(
+                context,
+                'المصادر والمراجع',
+                'تعتمد الموسوعة على صحيح البخاري والمراجع العلمية الموثوقة، وستعرض بيانات المصادر وتفاصيلها في هذا القسم.',
+              ),
+            ),
+            const SizedBox(height: 18),
+            _sectionTitle('حول التطبيق'),
+            _settingTile(
+              icon: Icons.verified_outlined,
+              title: 'إصدار التطبيق',
+              subtitle: 'الإصدار 1.0.0',
+              onTap: () => _showInfo(
+                context,
+                'إصدار التطبيق',
+                'موسوعة صحيح البخاري\\nالإصدار 1.0.0',
+              ),
+            ),
+            const SizedBox(height: 28),
+            const Center(
+              child: Text(
+                'نسأل الله الإخلاص والقبول والنفع',
+                style: TextStyle(
+                  color: Colors.black54,
+                  fontSize: 13,
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _sectionTitle(String title) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Text(
+        title,
+        style: const TextStyle(
+          color: AppColors.primary,
+          fontSize: 17,
+          fontWeight: FontWeight.bold,
+        ),
+      ),
+    );
+  }
+
+  Widget _settingTile({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required VoidCallback onTap,
+  }) {
+    return Card(
+      margin: const EdgeInsets.only(bottom: 9),
+      color: Colors.white,
+      child: ListTile(
+        onTap: onTap,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 5,
+        ),
+        leading: Icon(
+          icon,
+          color: AppColors.primary,
+          size: 25,
+        ),
+        title: Text(
+          title,
+          style: const TextStyle(
+            fontWeight: FontWeight.w600,
+            fontSize: 15,
+          ),
+        ),
+        subtitle: Text(
+          subtitle,
+          style: const TextStyle(fontSize: 12),
+        ),
+        trailing: const Icon(
+          Icons.arrow_back_ios_new,
+          size: 15,
+          color: Colors.black45,
+        ),
       ),
     );
   }
