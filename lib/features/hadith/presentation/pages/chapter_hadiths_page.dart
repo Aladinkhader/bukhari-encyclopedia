@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import '../../../../core/constants/app_colors.dart';
@@ -36,16 +35,37 @@ class ChapterHadithsPage extends StatelessWidget {
                     width: double.infinity,
                     padding: const EdgeInsets.symmetric(
                       horizontal: 18,
-                      vertical: 14,
+                      vertical: 16,
                     ),
                     color: AppColors.primary.withValues(alpha: 0.06),
-                    child: Text(
-                      '${chapter.name} • ${hadiths.length} حديث',
-                      style: TextStyle(
-                        color: AppColors.primary,
-                        fontSize: 15,
-                        fontWeight: FontWeight.bold,
-                      ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'أحاديث الكتاب',
+                          style: TextStyle(
+                            color: AppColors.primary,
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          chapter.name,
+                          style: const TextStyle(
+                            fontSize: 14,
+                            color: Color(0xFF526174),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          '${hadiths.length} حديث',
+                          style: TextStyle(
+                            color: AppColors.primary,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                   Expanded(
