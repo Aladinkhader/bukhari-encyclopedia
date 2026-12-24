@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../books/presentation/pages/books_page.dart';
 import '../../../search/presentation/pages/search_page.dart';
+import '../../../downloads/presentation/pages/downloads_page.dart';
+import '../../../settings/presentation/pages/settings_page.dart';
 import 'home_page.dart';
 
 class MainNavigationPage extends StatefulWidget {
@@ -21,6 +23,8 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
     HomePage(),
     BooksPage(),
     SearchPage(),
+    DownloadsPage(),
+    SettingsPage(),
   ];
 
   @override
@@ -37,7 +41,8 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
             selectedIndex = index;
           });
         },
-        indicatorColor: AppColors.primary.withOpacity(0.12),
+        backgroundColor: Colors.white,
+        indicatorColor: AppColors.primary.withValues(alpha: 0.12),
         destinations: const [
           NavigationDestination(
             icon: Icon(Icons.home_outlined),
@@ -51,7 +56,18 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
           ),
           NavigationDestination(
             icon: Icon(Icons.search),
+            selectedIcon: Icon(Icons.search),
             label: 'البحث',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.download_outlined),
+            selectedIcon: Icon(Icons.download),
+            label: 'التنزيلات',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.settings_outlined),
+            selectedIcon: Icon(Icons.settings),
+            label: 'الإعدادات',
           ),
         ],
       ),
