@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../hadith/presentation/pages/sanad_candidates_review_page.dart';
 import '../../../references/presentation/pages/references_page.dart';
+import 'data_import_page.dart';
 
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});
@@ -119,6 +120,15 @@ class SettingsPage extends StatelessWidget {
             ),
             const SizedBox(height: 18),
             _sectionTitle('المحتوى'),
+            _settingTile(
+              icon: Icons.cloud_download_outlined,
+              title: 'استيراد بيانات الموسوعة',
+              subtitle: 'جلب الأحاديث وحفظها محلياً',
+              onTap: () => _openPage(
+                context,
+                const DataImportPage(),
+              ),
+            ),
             _settingTile(
               icon: Icons.download_outlined,
               title: 'إدارة التنزيلات',
