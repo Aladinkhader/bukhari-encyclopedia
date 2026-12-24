@@ -1,4 +1,3 @@
-
 import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
 
@@ -17,7 +16,7 @@ class DatabaseHelper {
 
     _database = await openDatabase(
       path,
-      version: 3,
+      version: 4,
       onConfigure: (db) async {
         await db.execute('PRAGMA foreign_keys = ON');
       },
@@ -90,6 +89,17 @@ class DatabaseHelper {
     ''');
 
     await db.execute('''
+      CREATE TABLE narrator_source_records (
+        hadith_id TEXT PRIMARY KEY,
+        source_text TEXT NOT NULL,
+        english_narrator TEXT,
+        verified INTEGER NOT NULL DEFAULT 0,
+        needs_review INTEGER NOT NULL DEFAULT 1,
+        FOREIGN KEY (hadith_id) REFERENCES hadiths(id)
+      )
+    ''');
+
+    await db.execute('''
       CREATE TABLE reference_sources (
         id TEXT PRIMARY KEY,
         title TEXT NOT NULL,
@@ -135,6 +145,19 @@ class DatabaseHelper {
     await _createBookmarksTable(db);
   }
 
+  Future<void> _createNarratorSourceRecordsTable(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS narrator_source_records (
+        hadith_id TEXT PRIMARY KEY,
+        source_text TEXT NOT NULL,
+        english_narrator TEXT,
+        verified INTEGER NOT NULL DEFAULT 0,
+        needs_review INTEGER NOT NULL DEFAULT 1,
+        FOREIGN KEY (hadith_id) REFERENCES hadiths(id)
+      )
+    ''');
+  }
+
   Future<void> _createBookmarksTable(Database db) async {
     await db.execute('''
       CREATE TABLE IF NOT EXISTS bookmarks (
@@ -171,6 +194,10 @@ class DatabaseHelper {
 
       await db.execute('DROP TABLE bookmarks');
       await db.execute('ALTER TABLE bookmarks_new RENAME TO bookmarks');
+    }
+
+    if (oldVersion < 4) {
+      await _createNarratorSourceRecordsTable(db);
     }
   }
 }
