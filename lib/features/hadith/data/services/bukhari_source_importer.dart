@@ -10,6 +10,7 @@ import '../../domain/models/hadith.dart';
 import '../mappers/source_dataset_parser.dart';
 import '../mappers/source_hadith_record_mapper.dart';
 import '../mappers/source_narrator_mapper.dart';
+import '../mappers/source_sanad_candidate_mapper.dart';
 import '../validators/hadith_integrity_validator.dart';
 
 class BukhariSourceImporter {
@@ -118,6 +119,9 @@ class BukhariSourceImporter {
     final sourceNarratorRecords =
         SourceNarratorMapper.mapList(sourceHadiths);
 
+    final sanadCandidates =
+        SourceSanadCandidateMapper.mapList(sourceHadiths);
+
     final db = await DatabaseHelper.instance.database;
 
     await db.transaction((txn) async {
@@ -159,6 +163,14 @@ class BukhariSourceImporter {
         );
       }
 
+      for (final candidate in sanadCandidates) {
+        batch.insert(
+          'sanad_candidates',
+          candidate,
+          conflictAlgorithm: ConflictAlgorithm.ignore,
+        );
+      }
+
       await batch.commit(noResult: true);
     });
 
@@ -167,6 +179,7 @@ class BukhariSourceImporter {
       'chapters': chapters.length,
       'hadiths': hadiths.length,
       'narrator_source_records': sourceNarratorRecords.length,
+      'sanad_candidates': sanadCandidates.length,
     };
   }
 }
