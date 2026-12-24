@@ -1,4 +1,3 @@
-
 import 'package:sqflite/sqflite.dart';
 
 import '../../../../core/database/database_helper.dart';
@@ -56,6 +55,32 @@ class HadithRepository {
       narrators: await _getNarrators(db, id),
       matn: item['matn'] as String,
       notes: item['notes'] as String?,
+    );
+  }
+
+  Future<Map<String, dynamic>?> getSourceNarratorRecord(
+    String hadithId,
+  ) async {
+    final db = await _databaseHelper.database;
+
+    final result = await db.query(
+      'narrator_source_records',
+      where: 'hadith_id = ?',
+      whereArgs: [hadithId],
+      limit: 1,
+    );
+
+    if (result.isEmpty) return null;
+
+    return result.first;
+  }
+
+  Future<List<Map<String, dynamic>>> getSourceNarratorRecords() async {
+    final db = await _databaseHelper.database;
+
+    return db.query(
+      'narrator_source_records',
+      orderBy: 'hadith_id ASC',
     );
   }
 
