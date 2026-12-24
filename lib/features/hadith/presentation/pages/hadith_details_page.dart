@@ -5,10 +5,11 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../narrators/providers/narrator_provider.dart';
 import '../../domain/models/hadith.dart';
 import '../../domain/models/hadith_narrator.dart';
+import '../../providers/hadith_content_provider.dart';
 import '../widgets/narrator_name_button.dart';
 import '../widgets/source_narrator_notice.dart';
 
-class HadithDetailsPage extends StatefulWidget {
+class HadithDetailsPage extends ConsumerStatefulWidget {
   final Hadith hadith;
 
   const HadithDetailsPage({
@@ -17,15 +18,25 @@ class HadithDetailsPage extends StatefulWidget {
   });
 
   @override
-  State<HadithDetailsPage> createState() =>
+  ConsumerState<HadithDetailsPage> createState() =>
       _HadithDetailsPageState();
 }
 
 class _HadithDetailsPageState
-    extends State<HadithDetailsPage> {
+    extends ConsumerState<HadithDetailsPage> {
   String? selectedSection;
 
-  final List<String> sections = const [
+  static const Map<String, String> _sectionIds = {
+    'شرح الحديث': '1',
+    'فقه الحديث': '2',
+    'فقه التراجم': '3',
+    'علم الرجال': '4',
+    'اللغة': '5',
+    'النحو والإعراب': '6',
+    'الشعر': '7',
+  };
+
+  static const List<String> sections = [
     'شرح الحديث',
     'اللغة',
     'النحو والإعراب',
@@ -58,7 +69,6 @@ class _HadithDetailsPageState
               ),
             ),
             const SizedBox(height: 16),
-
             if (hadith.sanadIntro.isNotEmpty) ...[
               Text(
                 hadith.sanadIntro,
@@ -69,7 +79,6 @@ class _HadithDetailsPageState
               ),
               const SizedBox(height: 12),
             ],
-
             if (hadith.narrators.isNotEmpty) ...[
               Wrap(
                 spacing: 5,
@@ -81,10 +90,8 @@ class _HadithDetailsPageState
               ),
               const SizedBox(height: 18),
             ],
-
             const Divider(),
             const SizedBox(height: 12),
-
             Text(
               hadith.matn,
               textAlign: TextAlign.justify,
@@ -94,9 +101,7 @@ class _HadithDetailsPageState
                 color: Color(0xFF263238),
               ),
             ),
-
             const SizedBox(height: 26),
-
             if (selectedSection == null) ...[
               Text(
                 'علوم الحديث',
@@ -174,31 +179,8 @@ class _HadithDetailsPageState
                 ],
               ),
               const Divider(),
-              if (selectedSection == 'علم الرجال')
-                SourceNarratorNotice(
-                  hadithId: hadith.id,
-                )
-              else
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: AppColors.primary.withValues(
-                      alpha: 0.04,
-                    ),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: const Text(
-                    'سيُعرض محتوى هذا القسم هنا.',
-                    style: TextStyle(
-                      fontSize: 15,
-                      height: 1.8,
-                      color: Color(0xFF59636E),
-                    ),
-                  ),
-                ),
+              _buildSectionContent(),
             ],
-
             if (hadith.notes != null &&
                 hadith.notes!.isNotEmpty) ...[
               const SizedBox(height: 24),
@@ -219,6 +201,125 @@ class _HadithDetailsPageState
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildSectionContent() {
+    final section = selectedSection!;
+    final sectionId = _sectionIds[section];
+
+    if (section == 'علم الرجال') {
+      return SourceNarratorNotice(
+        hadithId: widget.hadith.id,
+      );
+    }
+
+    if (sectionId == null) {
+      return const SizedBox.shrink();
+    }
+
+    final contents = ref.watch(
+      hadithSectionContentProvider(
+        (
+          hadithId: widget.hadith.id,
+          sectionId: sectionId,
+        ),
+      ),
+    );
+
+    return contents.when(
+      loading: () => const Center(
+        child: Padding(
+          padding: EdgeInsets.all(24),
+          child: CircularProgressIndicator(),
+        ),
+      ),
+      error: (_, __) => const Text(
+        'تعذر تحميل محتوى هذا القسم.',
+        style: TextStyle(height: 1.8),
+      ),
+      data: (items) {
+        if (items.isEmpty) {
+          return Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: AppColors.primary.withValues(alpha: 0.04),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: const Text(
+              'لم تُضف مادة علمية لهذا القسم بعد. '
+              'ستظهر هنا بعد إدخال البيانات ومراجعتها.',
+              style: TextStyle(
+                fontSize: 15,
+                height: 1.8,
+                color: Color(0xFF59636E),
+              ),
+            ),
+          );
+        }
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final item in items)
+              Container(
+                margin: const EdgeInsets.only(bottom: 12),
+                padding: const EdgeInsets.all(15),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: AppColors.primary.withValues(
+                      alpha: 0.12,
+                    ),
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      item.title,
+                      style: TextStyle(
+                        color: AppColors.primary,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 16,
+                      ),
+                    ),
+                    const SizedBox(height: 9),
+                    Text(
+                      item.content,
+                      textAlign: TextAlign.justify,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        height: 1.9,
+                        color: Color(0xFF263238),
+                      ),
+                    ),
+                    if (item.author != null ||
+                        item.volume != null ||
+                        item.page != null) ...[
+                      const SizedBox(height: 12),
+                      Text(
+                        [
+                          if (item.author != null) item.author!,
+                          if (item.volume != null)
+                            'جـ ${item.volume}',
+                          if (item.page != null)
+                            'صـ ${item.page}',
+                        ].join(' • '),
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: Colors.black54,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 }
