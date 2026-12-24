@@ -31,7 +31,9 @@ class BukhariSourceImporter {
     final jsonText = response.data;
 
     if (jsonText == null || jsonText.isEmpty) {
-      throw const FormatException('تعذر تحميل بيانات البخاري');
+      throw const FormatException(
+        'تعذر تحميل بيانات البخاري',
+      );
     }
 
     final decoded = jsonDecode(jsonText);
@@ -40,14 +42,18 @@ class BukhariSourceImporter {
         decoded['chapters'] is! List ||
         decoded['hadiths'] is! List ||
         decoded['metadata'] is! Map) {
-      throw const FormatException('تنسيق مصدر البخاري غير صحيح');
+      throw const FormatException(
+        'تنسيق مصدر البخاري غير صحيح',
+      );
     }
 
     final bookId = decoded['id'];
     final metadata = decoded['metadata'];
 
     if (bookId is! int || metadata['length'] is! int) {
-      throw const FormatException('بيانات الكتاب غير مكتملة');
+      throw const FormatException(
+        'بيانات الكتاب غير مكتملة',
+      );
     }
 
     final arabicMetadata = metadata['arabic'];
@@ -64,7 +70,9 @@ class BukhariSourceImporter {
           item['bookId'] != bookId ||
           item['arabic'] is! String ||
           (item['arabic'] as String).trim().isEmpty) {
-        throw const FormatException('بيانات أحد الكتب غير صحيحة');
+        throw const FormatException(
+          'بيانات أحد الكتب غير صحيحة',
+        );
       }
 
       chapters.add(
@@ -78,7 +86,9 @@ class BukhariSourceImporter {
       );
     }
 
-    final sourceHadiths = SourceDatasetParser.parse(jsonText);
+    final sourceHadiths =
+        SourceDatasetParser.parse(jsonText);
+
     final expectedCount = metadata['length'] as int;
 
     if (sourceHadiths.length != expectedCount) {
@@ -89,21 +99,27 @@ class BukhariSourceImporter {
     }
 
     if (chapters.isEmpty || sourceHadiths.isEmpty) {
-      throw const FormatException('المصدر لا يحتوي على بيانات كافية');
+      throw const FormatException(
+        'المصدر لا يحتوي على بيانات كافية',
+      );
     }
 
-    final chapterIds = chapters.map((item) => item.id).toSet();
+    final chapterIds =
+        chapters.map((item) => item.id).toSet();
 
     for (final hadith in sourceHadiths) {
       if (hadith['bookId'] != bookId ||
-          !chapterIds.contains(hadith['chapterId'].toString())) {
+          !chapterIds.contains(
+            hadith['chapterId'].toString(),
+          )) {
         throw FormatException(
           'تصنيف الحديث رقم ${hadith['id']} غير صحيح',
         );
       }
     }
 
-    final errors = HadithIntegrityValidator.validate(sourceHadiths);
+    final errors =
+        HadithIntegrityValidator.validate(sourceHadiths);
 
     if (errors.isNotEmpty) {
       throw FormatException(
@@ -146,7 +162,8 @@ class BukhariSourceImporter {
       }
 
       for (final hadith in hadiths) {
-        final row = hadith.toJson()..remove('narrators');
+        final row = hadith.toJson()
+          ..remove('narrators');
 
         batch.insert(
           'hadiths',
@@ -174,12 +191,41 @@ class BukhariSourceImporter {
       await batch.commit(noResult: true);
     });
 
+    final bookRows = await db.query(
+      'books',
+      columns: ['id'],
+      where: 'id = ?',
+      whereArgs: [bookId.toString()],
+    );
+
+    final chapterRows = await db.query(
+      'chapters',
+      columns: ['id'],
+      where: 'book_id = ?',
+      whereArgs: [bookId.toString()],
+    );
+
+    final hadithRows = await db.query(
+      'hadiths',
+      columns: ['id'],
+    );
+
+    final narratorRows = await db.query(
+      'narrator_source_records',
+      columns: ['id'],
+    );
+
+    final candidateRows = await db.query(
+      'sanad_candidates',
+      columns: ['id'],
+    );
+
     return {
-      'books': 1,
-      'chapters': chapters.length,
-      'hadiths': hadiths.length,
-      'narrator_source_records': sourceNarratorRecords.length,
-      'sanad_candidates': sanadCandidates.length,
+      'books': bookRows.length,
+      'chapters': chapterRows.length,
+      'hadiths': hadithRows.length,
+      'narrator_source_records': narratorRows.length,
+      'sanad_candidates': candidateRows.length,
     };
   }
 }
