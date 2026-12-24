@@ -95,12 +95,6 @@ class _HadithDetailsPageState
               ),
             ),
 
-            const SizedBox(height: 18),
-
-            SourceNarratorNotice(
-              hadithId: hadith.id,
-            ),
-
             const SizedBox(height: 26),
 
             if (selectedSection == null) ...[
@@ -180,24 +174,29 @@ class _HadithDetailsPageState
                 ],
               ),
               const Divider(),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: AppColors.primary.withValues(
-                    alpha: 0.04,
+              if (selectedSection == 'علم الرجال')
+                SourceNarratorNotice(
+                  hadithId: hadith.id,
+                )
+              else
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: AppColors.primary.withValues(
+                      alpha: 0.04,
+                    ),
+                    borderRadius: BorderRadius.circular(12),
                   ),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: const Text(
-                  'سيُعرض محتوى هذا القسم هنا.',
-                  style: TextStyle(
-                    fontSize: 15,
-                    height: 1.8,
-                    color: Color(0xFF59636E),
+                  child: const Text(
+                    'سيُعرض محتوى هذا القسم هنا.',
+                    style: TextStyle(
+                      fontSize: 15,
+                      height: 1.8,
+                      color: Color(0xFF59636E),
+                    ),
                   ),
                 ),
-              ),
             ],
 
             if (hadith.notes != null &&
