@@ -1,3 +1,4 @@
+
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
@@ -212,7 +213,7 @@ class BukhariSourceImporter {
 
     final narratorRows = await db.query(
       'narrator_source_records',
-      columns: ['id'],
+      columns: ['hadith_id'],
     );
 
     final candidateRows = await db.query(
