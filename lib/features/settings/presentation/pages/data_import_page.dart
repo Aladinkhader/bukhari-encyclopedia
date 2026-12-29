@@ -30,14 +30,11 @@ class _DataImportPageState extends State<DataImportPage> {
 
       if (!mounted) return;
 
-      final scienceCount = results['science_contents'] ?? 0;
-
       setState(() {
         _results = results;
-        _message = scienceCount > 0
-            ? 'تم استيراد الأحاديث والمواد العلمية الموجودة.'
-            : 'تم استيراد بيانات الأحاديث، لكن لم تُضف '
-                'مواد العلوم والشروح بعد.';
+        _message =
+            'اكتمل استيراد البيانات المتاحة. '
+            'يرجى مراجعة الأعداد أدناه.';
       });
     } catch (error) {
       if (!mounted) return;
@@ -56,8 +53,6 @@ class _DataImportPageState extends State<DataImportPage> {
 
   @override
   Widget build(BuildContext context) {
-    final scienceCount = _results?['science_contents'] ?? 0;
-
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
@@ -84,9 +79,9 @@ class _DataImportPageState extends State<DataImportPage> {
             ),
             const SizedBox(height: 12),
             const Text(
-              'يتم جلب الأحاديث والكتب من مصدر البيانات '
-              'وحفظها في قاعدة البيانات المحلية على الجهاز. '
-              'يتطلب ذلك اتصالاً بالإنترنت.',
+              'يتم جلب الأحاديث والكتب والأبواب من مصادر '
+              'البيانات وحفظها في قاعدة البيانات المحلية '
+              'على الجهاز. يتطلب ذلك اتصالاً بالإنترنت.',
               textAlign: TextAlign.center,
               style: TextStyle(height: 1.9),
             ),
@@ -143,18 +138,6 @@ class _DataImportPageState extends State<DataImportPage> {
                     ),
                   ),
                 ),
-              if (scienceCount == 0)
-                const Padding(
-                  padding: EdgeInsets.only(top: 12),
-                  child: Text(
-                    'تنبيه: ملف المواد العلمية لا يحتوي حالياً '
-                    'على شروح أو فوائد مدخلة.',
-                    style: TextStyle(
-                      color: Colors.deepOrange,
-                      height: 1.7,
-                    ),
-                  ),
-                ),
             ],
           ],
         ),
@@ -165,10 +148,13 @@ class _DataImportPageState extends State<DataImportPage> {
   String _label(String key) {
     const labels = {
       'books': 'الكتب',
-      'chapters': 'الكتب والأقسام',
+      'chapters': 'الأقسام',
       'hadiths': 'الأحاديث',
       'narrator_source_records': 'سجلات مصادر الرواة',
       'sanad_candidates': 'الأسماء المرشحة للمراجعة',
+      'chapter_headings': 'تراجم الأبواب',
+      'heading_hadith_links': 'روابط الأبواب بالأحاديث',
+      'heading_skipped_records': 'السجلات التي تم تجاوزها',
       'science_contents': 'المواد العلمية',
     };
 
