@@ -25,6 +25,24 @@ class RemoteScienceImporter {
   );
 
   Future<int> importForHadith(Hadith hadith) async {
+    final database = await DatabaseHelper.instance.database;
+    final existing = await database.query(
+      'hadith_contents',
+      columns: ['source_id'],
+      where: 'hadith_id = ? AND section_id = ?',
+      whereArgs: [hadith.id, '1'],
+    );
+
+    final existingSources = existing
+        .map((row) => row['source_id']?.toString())
+        .whereType<String>()
+        .toSet();
+
+    if (existingSources.contains('hdith_book_34') &&
+        existingSources.contains('hdith_book_43')) {
+      return 0;
+    }
+
     final phrase = _searchPhrase(hadith.matn);
     if (phrase.length < 20) return 0;
 
@@ -80,6 +98,57 @@ class RemoteScienceImporter {
     return 0;
   }
 
+  Future<Map<String, int>> importAllForOffline({
+    void Function(int completed, int total, int imported)? onProgress,
+  }) async {
+    final db = await DatabaseHelper.instance.database;
+    final rows = await db.query(
+      'hadiths',
+      columns: [
+        'id',
+        'book_id',
+        'chapter_id',
+        'hadith_number',
+        'sanad_intro',
+        'matn',
+        'notes',
+      ],
+      orderBy: 'hadith_number ASC',
+    );
+
+    var completed = 0;
+    var imported = 0;
+    var skipped = 0;
+    var failed = 0;
+
+    for (final row in rows) {
+      final hadith = Hadith.fromJson(row);
+
+      try {
+        final count = await importForHadith(hadith);
+
+        if (count == 0) {
+          skipped++;
+        } else {
+          imported += count;
+        }
+      } catch (_) {
+        // يستمر التنزيل لبقية الأحاديث ويستأنف الناقص في المرة التالية.
+        failed++;
+      }
+
+      completed++;
+      onProgress?.call(completed, rows.length, imported);
+    }
+
+    return {
+      'commentary_hadiths_checked': completed,
+      'commentary_contents_imported': imported,
+      'commentary_hadiths_skipped': skipped,
+      'commentary_hadiths_failed': failed,
+    };
+  }
+
   Future<int> _importCommentaries({
     required String hadithId,
     required String apiHadithId,
@@ -92,6 +161,7 @@ class RemoteScienceImporter {
         '/hadiths/$apiHadithId/services/6',
         queryParameters: {
           'per_page': _pageSize,
+
           // يجب أن يبقى حاصل ضرب per_page في max_chars ضمن حد المصدر.
           'max_chars': _maxCharsPerItem,
           'offset': offset,
@@ -108,6 +178,7 @@ class RemoteScienceImporter {
         if (raw is! Map) continue;
 
         final item = Map<String, dynamic>.from(raw);
+
         if (!_isApprovedCommentary(item)) continue;
 
         final id = item['id']?.toString() ?? '';
@@ -139,6 +210,7 @@ class RemoteScienceImporter {
       }
 
       if (!hasMore || nextOffset <= offset) break;
+
       offset = nextOffset;
     }
 
@@ -210,6 +282,7 @@ class RemoteScienceImporter {
     final book = _asMap(item['book']);
     final bookId = book['id']?.toString() ?? '';
     final title = _normalizeArabic(book['title']?.toString() ?? '');
+
     final approvedTitle = _normalizeArabic(
       _approvedCommentaries[bookId] ?? '',
     );
@@ -233,7 +306,11 @@ class RemoteScienceImporter {
 
   String _searchPhrase(String text) {
     final normalized = _normalizeArabic(text);
-    if (normalized.length <= 65) return normalized;
+
+    if (normalized.length <= 65) {
+      return normalized;
+    }
+
     return normalized.substring(0, 65);
   }
 
@@ -255,6 +332,7 @@ class RemoteScienceImporter {
     if (value is Map) {
       return Map<String, dynamic>.from(value);
     }
+
     return <String, dynamic>{};
   }
 }
