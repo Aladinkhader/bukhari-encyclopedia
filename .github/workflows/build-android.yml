@@ -33,6 +33,39 @@ jobs:
       - name: Create Android platform files
         run: flutter create --platforms=android --project-name bukhari_encyclopedia .
 
+      - name: Enable Android Internet permission
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          manifest = Path(
+              "android/app/src/main/AndroidManifest.xml"
+          )
+
+          content = manifest.read_text()
+
+          permission = (
+              '<uses-permission '
+              'android:name="android.permission.INTERNET"/>'
+          )
+
+          if permission not in content:
+              marker = content.find(">")
+              if marker == -1:
+                  raise RuntimeError(
+                      "لم يتم العثور على وسم manifest"
+                  )
+
+              content = (
+                  content[:marker + 1]
+                  + "\n    "
+                  + permission
+                  + content[marker + 1:]
+              )
+
+              manifest.write_text(content)
+          PY
+
       - name: Get Flutter dependencies
         run: flutter pub get
 
