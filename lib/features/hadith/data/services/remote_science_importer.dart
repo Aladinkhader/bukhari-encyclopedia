@@ -7,6 +7,8 @@ import '../../domain/models/hadith.dart';
 class RemoteScienceImporter {
   static const String _baseUrl = 'https://hdith.com/api/v1';
   static const int _maxCharsPerItem = 8000;
+  static const int _fiqhPageSize = 100;
+  static const int _fiqhMaxCharsPerItem = 4000;
   static const int _pageSize = 50;
 
   // لا يُسمح باستيراد الشروح إلا من هذين الكتابين.
@@ -102,9 +104,7 @@ class RemoteScienceImporter {
     void Function(int completed, int total, int imported)? onProgress,
   }) async {
     final db = await DatabaseHelper.instance.database;
-
     final fiqhImported = await _importFiqhBenefits(db);
-
     final rows = await db.query(
       'hadiths',
       columns: [
@@ -129,7 +129,6 @@ class RemoteScienceImporter {
 
       try {
         final count = await importForHadith(hadith);
-
         if (count == 0) {
           skipped++;
         } else {
@@ -160,12 +159,10 @@ class RemoteScienceImporter {
     );
 
     final hadithIdsByNumber = <int, String>{};
-
     for (final row in hadithRows) {
       final number = int.tryParse(
         row['hadith_number']?.toString() ?? '',
       );
-
       final id = row['id']?.toString() ?? '';
 
       if (number != null && id.isNotEmpty) {
@@ -196,16 +193,14 @@ class RemoteScienceImporter {
         '/fawaid',
         queryParameters: {
           'page': page,
-          'per_page': 100,
-          'max_chars': _maxCharsPerItem,
+          'per_page': _fiqhPageSize,
+          // يجب ألا يتجاوز per_page × max_chars حد المصدر 500000.
+          'max_chars': _fiqhMaxCharsPerItem,
         },
       );
 
       final items = response.data?['data'];
-
-      if (items is! List || items.isEmpty) {
-        break;
-      }
+      if (items is! List || items.isEmpty) break;
 
       final batch = db.batch();
 
@@ -214,15 +209,12 @@ class RemoteScienceImporter {
 
         final item = Map<String, dynamic>.from(raw);
         final hadith = _asMap(item['hadith']);
-
         final number = int.tryParse(
           hadith['number']?.toString() ?? '',
         );
-
         final hadithId = number == null
             ? null
             : hadithIdsByNumber[number];
-
         final content = item['text']?.toString().trim() ?? '';
         final itemId = item['id']?.toString() ?? '';
 
@@ -247,22 +239,17 @@ class RemoteScienceImporter {
           },
           conflictAlgorithm: ConflictAlgorithm.replace,
         );
-
         imported++;
       }
 
       await batch.commit(noResult: true);
 
       final meta = _asMap(response.data?['meta']);
-
       final lastPage = int.tryParse(
         meta['last_page']?.toString() ?? '',
       );
 
-      if (lastPage == null || page >= lastPage) {
-        break;
-      }
-
+      if (lastPage == null || page >= lastPage) break;
       page++;
     }
 
@@ -281,7 +268,6 @@ class RemoteScienceImporter {
         '/hadiths/$apiHadithId/services/6',
         queryParameters: {
           'per_page': _pageSize,
-
           // يجب أن يبقى حاصل ضرب per_page في max_chars ضمن حد المصدر.
           'max_chars': _maxCharsPerItem,
           'offset': offset,
@@ -289,10 +275,7 @@ class RemoteScienceImporter {
       );
 
       final items = response.data?['data'];
-
-      if (items is! List || items.isEmpty) {
-        break;
-      }
+      if (items is! List || items.isEmpty) break;
 
       var hasMore = false;
       var nextOffset = offset;
@@ -301,16 +284,10 @@ class RemoteScienceImporter {
         if (raw is! Map) continue;
 
         final item = Map<String, dynamic>.from(raw);
-
-        if (!_isApprovedCommentary(item)) {
-          continue;
-        }
+        if (!_isApprovedCommentary(item)) continue;
 
         final id = item['id']?.toString() ?? '';
-
-        if (id.isEmpty) {
-          continue;
-        }
+        if (id.isEmpty) continue;
 
         final entry = accumulated.putIfAbsent(
           id,
@@ -321,7 +298,6 @@ class RemoteScienceImporter {
         );
 
         final chunk = item['text']?.toString() ?? '';
-
         entry['text'] = '${entry['text']}$chunk';
         entry['truncated'] = item['truncated'] == true;
 
@@ -338,10 +314,7 @@ class RemoteScienceImporter {
         }
       }
 
-      if (!hasMore || nextOffset <= offset) {
-        break;
-      }
-
+      if (!hasMore || nextOffset <= offset) break;
       offset = nextOffset;
     }
 
@@ -412,11 +385,7 @@ class RemoteScienceImporter {
   bool _isApprovedCommentary(Map<String, dynamic> item) {
     final book = _asMap(item['book']);
     final bookId = book['id']?.toString() ?? '';
-
-    final title = _normalizeArabic(
-      book['title']?.toString() ?? '',
-    );
-
+    final title = _normalizeArabic(book['title']?.toString() ?? '');
     final approvedTitle = _normalizeArabic(
       _approvedCommentaries[bookId] ?? '',
     );
@@ -428,9 +397,7 @@ class RemoteScienceImporter {
     final local = _normalizeArabic(localText);
     final remote = _normalizeArabic(remoteText);
 
-    if (local.length < 20 || remote.isEmpty) {
-      return false;
-    }
+    if (local.length < 20 || remote.isEmpty) return false;
 
     final probe = local.substring(
       0,
@@ -442,11 +409,7 @@ class RemoteScienceImporter {
 
   String _searchPhrase(String text) {
     final normalized = _normalizeArabic(text);
-
-    if (normalized.length <= 65) {
-      return normalized;
-    }
-
+    if (normalized.length <= 65) return normalized;
     return normalized.substring(0, 65);
   }
 
@@ -468,7 +431,6 @@ class RemoteScienceImporter {
     if (value is Map) {
       return Map<String, dynamic>.from(value);
     }
-
     return <String, dynamic>{};
   }
 }
