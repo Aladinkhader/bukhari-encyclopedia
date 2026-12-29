@@ -1,4 +1,3 @@
-
 import 'dart:io';
 
 import 'package:path_provider/path_provider.dart';
@@ -23,6 +22,7 @@ class DownloadManager {
     }
 
     final directory = await getApplicationDocumentsDirectory();
+
     final downloadsDirectory = Directory(
       '${directory.path}/encyclopedia_downloads',
     );
@@ -35,7 +35,7 @@ class DownloadManager {
 
     await _downloadService.downloadFile(
       url: url,
-      savePath: path,
+      fileName: fileName,
       onProgress: onProgress,
     );
 
