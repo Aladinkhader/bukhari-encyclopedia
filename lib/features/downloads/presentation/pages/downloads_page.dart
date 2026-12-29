@@ -1,4 +1,3 @@
-
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -20,6 +19,9 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
   bool _downloading = false;
   String? _offlineMessage;
   Map<String, int>? _offlineResults;
+  int _commentaryCompleted = 0;
+  int _commentaryTotal = 0;
+  int _commentaryImported = 0;
 
   String _formatSize(int bytes) {
     if (bytes < 1024) return '$bytes بايت';
@@ -38,11 +40,23 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
       _downloading = true;
       _offlineMessage = null;
       _offlineResults = null;
+      _commentaryCompleted = 0;
+      _commentaryTotal = 0;
+      _commentaryImported = 0;
     });
 
     try {
-      final results =
-          await EncyclopediaDataImporter().importAll();
+      final results = await EncyclopediaDataImporter().importAll(
+        onCommentaryProgress: (completed, total, imported) {
+          if (!mounted) return;
+
+          setState(() {
+            _commentaryCompleted = completed;
+            _commentaryTotal = total;
+            _commentaryImported = imported;
+          });
+        },
+      );
 
       if (!mounted) return;
 
@@ -50,7 +64,8 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
         _offlineResults = results;
         _offlineMessage =
             'تم حفظ البيانات المتاحة في قاعدة البيانات المحلية. '
-            'يمكن تصفحها دون إنترنت بعد اكتمال التنزيل.';
+            'يمكن تصفحها دون إنترنت بعد اكتمال التنزيل. '
+            'يمكن إعادة الضغط لاحقاً لاستكمال أي محتوى لم يُحفظ.';
       });
     } catch (error) {
       if (!mounted) return;
@@ -132,10 +147,27 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
             const SizedBox(height: 9),
             const Text(
               'احفظ الأحاديث والكتب والأبواب المتاحة على جهازك '
-              'لتصفحها دون اتصال بالإنترنت. '
-              'أما الشروح فتُحفظ محلياً عند جلبها.',
+              'والشروح المعتمدة: فتح الباري وعمدة القاري، '
+              'لتصفح الموسوعة دون اتصال بالإنترنت بعد اكتمال التنزيل. '
+              'التنزيل قابل للاستئناف، ولا يعيد حفظ الشروح الموجودة مسبقاً.',
               style: TextStyle(height: 1.8),
             ),
+            if (_downloading && _commentaryTotal > 0) ...[
+              const SizedBox(height: 14),
+              Text(
+                'تنزيل الشروح: $_commentaryCompleted من '
+                '$_commentaryTotal حديثًا — تم حفظ '
+                '$_commentaryImported مادة',
+                style: const TextStyle(height: 1.7),
+              ),
+              const SizedBox(height: 7),
+              LinearProgressIndicator(
+                value: _commentaryCompleted / _commentaryTotal,
+                minHeight: 7,
+                borderRadius: BorderRadius.circular(8),
+                color: AppColors.primary,
+              ),
+            ],
             const SizedBox(height: 14),
             FilledButton.icon(
               onPressed:
@@ -203,6 +235,10 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
       'heading_hadith_links': 'روابط الأبواب بالأحاديث',
       'heading_skipped_records': 'السجلات التي تم تجاوزها',
       'science_contents': 'المواد العلمية',
+      'commentary_hadiths_checked': 'الأحاديث التي فُحصت للشروح',
+      'commentary_contents_imported': 'مواد الشرح المحفوظة',
+      'commentary_hadiths_skipped': 'أحاديث الشرح المكتملة أو غير المطابقة',
+      'commentary_hadiths_failed': 'أحاديث تعذر تنزيل شرحها',
     };
 
     return labels[key] ?? key;
