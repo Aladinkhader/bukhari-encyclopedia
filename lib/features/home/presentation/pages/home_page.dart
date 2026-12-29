@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -27,7 +29,7 @@ class HomePage extends ConsumerWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       body: Directionality(
-        textDirection: TextDirection.rtl,
+        textDirection: ui.TextDirection.rtl,
         child: SafeArea(
           child: ListView(
             padding: const EdgeInsets.all(18),
@@ -60,7 +62,6 @@ class HomePage extends ConsumerWidget {
                 ],
               ),
               const SizedBox(height: 22),
-
               Container(
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
@@ -105,9 +106,7 @@ class HomePage extends ConsumerWidget {
                   ],
                 ),
               ),
-
               const SizedBox(height: 24),
-
               const Text(
                 'حديث اليوم',
                 style: TextStyle(
@@ -117,7 +116,6 @@ class HomePage extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: 12),
-
               hadithsAsync.when(
                 loading: () => const Card(
                   child: Padding(
@@ -138,7 +136,9 @@ class HomePage extends ConsumerWidget {
                         ),
                         TextButton(
                           onPressed: () {
-                            ref.invalidate(hadithsByBookProvider('1'));
+                            ref.invalidate(
+                              hadithsByBookProvider('1'),
+                            );
                           },
                           child: const Text('إعادة المحاولة'),
                         ),
@@ -185,7 +185,8 @@ class HomePage extends ConsumerWidget {
                       child: Padding(
                         padding: const EdgeInsets.all(20),
                         child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                          crossAxisAlignment:
+                              CrossAxisAlignment.start,
                           children: [
                             Row(
                               children: [
@@ -214,7 +215,8 @@ class HomePage extends ConsumerWidget {
                             ),
                             const SizedBox(height: 18),
                             const Row(
-                              mainAxisAlignment: MainAxisAlignment.end,
+                              mainAxisAlignment:
+                                  MainAxisAlignment.end,
                               children: [
                                 Text(
                                   'قراءة الحديث',
@@ -238,9 +240,7 @@ class HomePage extends ConsumerWidget {
                   );
                 },
               ),
-
               const SizedBox(height: 26),
-
               const Text(
                 'أقسام الموسوعة',
                 style: TextStyle(
@@ -250,7 +250,6 @@ class HomePage extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: 14),
-
               Row(
                 children: [
                   Expanded(
@@ -299,7 +298,6 @@ class HomePage extends ConsumerWidget {
                   ),
                 ],
               ),
-
               const SizedBox(height: 24),
               const Center(
                 child: Text(
