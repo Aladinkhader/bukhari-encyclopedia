@@ -1,3 +1,4 @@
+
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
@@ -166,7 +167,7 @@ class ChapterHeadingImporter {
         final heading =
             headings[link['heading_key']]!;
 
-        await txn.insert(
+        final insertedId = await txn.insert(
           'chapter_heading_hadiths',
           {
             'heading_id': heading['id'],
@@ -177,7 +178,9 @@ class ChapterHeadingImporter {
           conflictAlgorithm: ConflictAlgorithm.ignore,
         );
 
-        linked++;
+        if (insertedId != -1) {
+          linked++;
+        }
       }
     });
 
