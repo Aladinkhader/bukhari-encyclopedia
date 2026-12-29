@@ -4,7 +4,6 @@ import 'package:dio/dio.dart';
 import 'package:sqflite/sqflite.dart';
 
 import '../../../../core/database/database_helper.dart';
-import '../../providers/chapter_heading_provider.dart';
 
 class ChapterHeadingImporter {
   static const String sourceUrl =
@@ -22,43 +21,58 @@ class ChapterHeadingImporter {
             Dio(
               BaseOptions(
                 connectTimeout: const Duration(seconds: 30),
-                receiveTimeout: const Duration(seconds: 120),
+                receiveTimeout: const Duration(seconds: 180),
                 responseType: ResponseType.plain,
               ),
             );
 
   Future<Map<String, int>> importHeadings() async {
     final response = await _dio.get<String>(sourceUrl);
-    final text = response.data;
+    final sourceText = response.data;
 
-    if (text == null || text.isEmpty) {
+    if (sourceText == null || sourceText.isEmpty) {
       throw const FormatException('ملف الأبواب فارغ');
     }
 
-    final decoded = jsonDecode(text);
+    final decoded = jsonDecode(sourceText);
 
     if (decoded is! List) {
-      throw const FormatException(
-        'صيغة ملف الأبواب غير صحيحة',
-      );
+      throw const FormatException('صيغة ملف الأبواب غير صحيحة');
     }
 
     final db = await DatabaseHelper.instance.database;
 
-    final existingChapters = await db.query(
+    final chapterRows = await db.query(
       'chapters',
       columns: ['id'],
     );
 
-    final chapterIds = existingChapters
+    final chapterIds = chapterRows
         .map((row) => row['id'].toString())
         .toSet();
+
+    final hadithRows = await db.query(
+      'hadiths',
+      columns: ['id', 'sanad_intro', 'matn'],
+    );
+
+    final hadithTexts = <String, String>{};
+
+    for (final row in hadithRows) {
+      final id = row['id'].toString();
+      final sanad = row['sanad_intro']?.toString() ?? '';
+      final matn = row['matn']?.toString() ?? '';
+
+      hadithTexts[id] = _normalizeArabic('$sanad $matn');
+    }
 
     final headings = <String, Map<String, dynamic>>{};
     final links = <Map<String, dynamic>>[];
 
+    final headingNumbers = <String, int>{};
+    final hadithOrders = <String, int>{};
+
     var skipped = 0;
-    var sequence = 0;
 
     for (final item in decoded) {
       if (item is! Map) {
@@ -75,6 +89,7 @@ class ChapterHeadingImporter {
       final title =
           item['Chapter_Title_Arabic']?.toString().trim();
       final reference = item['Reference']?.toString() ?? '';
+      final arabicText = item['Arabic_Text']?.toString() ?? '';
 
       final match = RegExp(
         r'bukhari:(\d+)',
@@ -85,32 +100,50 @@ class ChapterHeadingImporter {
           title == null ||
           title.isEmpty ||
           !chapterIds.contains(chapterNumber.toString()) ||
-          match == null) {
+          match == null ||
+          arabicText.trim().isEmpty) {
         skipped++;
         continue;
       }
 
       final hadithId = match.group(1)!;
+      final storedText = hadithTexts[hadithId];
 
-      final key = '$chapterNumber|$title';
+      if (storedText == null ||
+          storedText.isEmpty ||
+          storedText != _normalizeArabic(arabicText)) {
+        skipped++;
+        continue;
+      }
 
-      if (!headings.containsKey(key)) {
-        sequence++;
+      final sectionId = chapterNumber.toString();
+      final headingKey = '$sectionId|$title';
 
-        headings[key] = {
-          'id': 'meeatif_$chapterNumber'
-              '_${headings.length + 1}',
-          'book_section_id': chapterNumber.toString(),
-          'heading_number': sequence,
+      if (!headings.containsKey(headingKey)) {
+        final nextNumber =
+            (headingNumbers[sectionId] ?? 0) + 1;
+
+        headingNumbers[sectionId] = nextNumber;
+
+        headings[headingKey] = {
+          'id': 'meeatif_${sectionId}_${nextNumber}',
+          'book_section_id': sectionId,
+          'heading_number': nextNumber,
           'title': title,
           'source_id': sourceName,
           'verified': 0,
         };
       }
 
+      final nextHadithOrder =
+          (hadithOrders[headingKey] ?? 0) + 1;
+
+      hadithOrders[headingKey] = nextHadithOrder;
+
       links.add({
-        'heading_key': key,
+        'heading_key': headingKey,
         'hadith_id': hadithId,
+        'hadith_order': nextHadithOrder,
       });
     }
 
@@ -130,28 +163,15 @@ class ChapterHeadingImporter {
       await batch.commit(noResult: true);
 
       for (final link in links) {
-        final hadithRows = await txn.query(
-          'hadiths',
-          columns: ['id'],
-          where: 'id = ?',
-          whereArgs: [link['hadith_id']],
-          limit: 1,
-        );
-
-        if (hadithRows.isEmpty) {
-          skipped++;
-          continue;
-        }
-
-        final heading = headings[link['heading_key']]!;
-        final headingId = heading['id'].toString();
+        final heading =
+            headings[link['heading_key']]!;
 
         await txn.insert(
           'chapter_heading_hadiths',
           {
-            'heading_id': headingId,
+            'heading_id': heading['id'],
             'hadith_id': link['hadith_id'],
-            'hadith_order': 1,
+            'hadith_order': link['hadith_order'],
             'verified': 0,
           },
           conflictAlgorithm: ConflictAlgorithm.ignore,
@@ -166,5 +186,14 @@ class ChapterHeadingImporter {
       'linked_hadiths': linked,
       'skipped_records': skipped,
     };
+  }
+
+  String _normalizeArabic(String value) {
+    return value
+        .replaceAll(RegExp(r'[\u064B-\u065F\u0670\u0640]'), '')
+        .replaceAll(
+          RegExp(r'[^\u0621-\u064A\u0660-\u0669\u06F0-\u06F9]'),
+          '',
+        );
   }
 }
