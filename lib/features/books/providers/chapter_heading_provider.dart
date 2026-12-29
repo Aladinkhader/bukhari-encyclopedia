@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sqflite/sqflite.dart';
 
 import '../../../core/database/database_helper.dart';
+import '../../hadith/data/services/bukhari_source_importer.dart';
+import '../data/services/chapter_heading_importer.dart';
 
 class ChapterHeading {
   final String id;
@@ -160,12 +162,59 @@ final chapterHeadingRepositoryProvider =
   return ChapterHeadingRepository();
 });
 
+Future<void>? _headingsImportFuture;
+
+Future<void> _ensureHeadingsImported() async {
+  _headingsImportFuture ??= () async {
+    final db = await DatabaseHelper.instance.database;
+
+    final hadithCount = Sqflite.firstIntValue(
+          await db.rawQuery('SELECT COUNT(*) FROM hadiths'),
+        ) ??
+        0;
+
+    if (hadithCount == 0) {
+      await BukhariSourceImporter().importRemote();
+    }
+
+    final headingCount = Sqflite.firstIntValue(
+          await db.rawQuery(
+            'SELECT COUNT(*) FROM chapter_headings',
+          ),
+        ) ??
+        0;
+
+    if (headingCount == 0) {
+      await ChapterHeadingImporter().importHeadings();
+    }
+  }().catchError((Object error) {
+    _headingsImportFuture = null;
+    throw error;
+  });
+
+  await _headingsImportFuture;
+}
+
 final chapterHeadingsProvider =
     FutureProvider.family<List<ChapterHeading>, String>(
-  (ref, bookSectionId) {
-    return ref
-        .watch(chapterHeadingRepositoryProvider)
-        .getByBookSection(bookSectionId);
+  (ref, bookSectionId) async {
+    final repository = ref.watch(
+      chapterHeadingRepositoryProvider,
+    );
+
+    var headings = await repository.getByBookSection(
+      bookSectionId,
+    );
+
+    if (headings.isEmpty) {
+      await _ensureHeadingsImported();
+
+      headings = await repository.getByBookSection(
+        bookSectionId,
+      );
+    }
+
+    return headings;
   },
 );
 
