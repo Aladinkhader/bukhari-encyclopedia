@@ -105,6 +105,7 @@ class RemoteScienceImporter {
   }) async {
     final db = await DatabaseHelper.instance.database;
     final fiqhImported = await _importFiqhBenefits(db);
+    final narratorImported = await _importNarratorChains(db);
     final rows = await db.query(
       'hadiths',
       columns: [
@@ -149,7 +150,174 @@ class RemoteScienceImporter {
       'commentary_hadiths_skipped': skipped,
       'commentary_hadiths_failed': failed,
       'fiqh_contents_imported': fiqhImported,
+      'narrator_contents_imported': narratorImported,
     };
+  }
+
+  Future<int> _importNarratorChains(Database db) async {
+    final hadithRows = await db.query(
+      'hadiths',
+      columns: ['id', 'hadith_number'],
+    );
+
+    final localIdsByNumber = <int, String>{};
+    for (final row in hadithRows) {
+      final number = int.tryParse(
+        row['hadith_number']?.toString() ?? '',
+      );
+      final id = row['id']?.toString() ?? '';
+
+      if (number != null && id.isNotEmpty) {
+        localIdsByNumber[number] = id;
+      }
+    }
+
+    if (localIdsByNumber.isEmpty) return 0;
+
+    await db.insert(
+      'reference_sources',
+      {
+        'id': 'hdith_chains',
+        'title': 'أسانيد ورواة صحيح البخاري',
+        'author': 'الموسوعة الحديثية',
+        'description':
+            'سلاسل الرواة وبياناتهم المرتبطة بأحاديث صحيح البخاري',
+        'url': 'https://hdith.com/api/v1/hadiths/batch',
+      },
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+
+    final remoteByNumber = <int, String>{};
+    var page = 1;
+
+    while (true) {
+      final response = await _dio.get<Map<String, dynamic>>(
+        '/books/1/chapters/1/hadiths',
+        queryParameters: {
+          'page': page,
+          'per_page': 100,
+        },
+      );
+
+      final items = response.data?['data'];
+      if (items is! List || items.isEmpty) break;
+
+      for (final raw in items) {
+        if (raw is! Map) continue;
+
+        final item = Map<String, dynamic>.from(raw);
+        final number = int.tryParse(
+          item['number']?.toString() ?? '',
+        );
+        final remoteId = item['id']?.toString() ?? '';
+
+        if (number != null && remoteId.isNotEmpty) {
+          remoteByNumber[number] = remoteId;
+        }
+      }
+
+      final meta = _asMap(response.data?['meta']);
+      final lastPage = int.tryParse(
+        meta['last_page']?.toString() ?? '',
+      );
+
+      if (lastPage == null || page >= lastPage) break;
+      page++;
+    }
+
+    final remoteIds = <String>[];
+    final localIdsByRemote = <String, String>{};
+
+    for (final entry in localIdsByNumber.entries) {
+      final remoteId = remoteByNumber[entry.key];
+      if (remoteId == null) continue;
+
+      remoteIds.add(remoteId);
+      localIdsByRemote[remoteId] = entry.value;
+    }
+
+    var imported = 0;
+
+    for (var start = 0; start < remoteIds.length; start += 50) {
+      final end = start + 50 > remoteIds.length
+          ? remoteIds.length
+          : start + 50;
+      final ids = remoteIds.sublist(start, end).join(',');
+
+      final response = await _dio.get<Map<String, dynamic>>(
+        '/hadiths/batch',
+        queryParameters: {
+          'ids': ids,
+          'max_chars': 1000,
+        },
+      );
+
+      final items = response.data?['data'];
+      if (items is! List) continue;
+
+      final batch = db.batch();
+
+      for (final raw in items) {
+        if (raw is! Map) continue;
+
+        final item = Map<String, dynamic>.from(raw);
+        final remoteId = item['id']?.toString() ?? '';
+        final localHadithId = localIdsByRemote[remoteId];
+
+        if (localHadithId == null) continue;
+
+        final chains = item['chains'];
+        if (chains is! List) continue;
+
+        for (final chainRaw in chains) {
+          if (chainRaw is! Map) continue;
+
+          final chain = Map<String, dynamic>.from(chainRaw);
+          final chainId = chain['id']?.toString() ?? 'unknown';
+          final narrators = chain['narrators'];
+
+          if (narrators is! List) continue;
+
+          for (final narratorRaw in narrators) {
+            if (narratorRaw is! Map) continue;
+
+            final narrator = Map<String, dynamic>.from(narratorRaw);
+            final narratorId = narrator['id']?.toString() ?? '';
+            final name = narrator['name']?.toString().trim() ?? '';
+            final grade =
+                narrator['ibn_hajar_grade']?.toString().trim() ?? '';
+
+            if (narratorId.isEmpty || name.isEmpty) continue;
+
+            final content = grade.isEmpty
+                ? 'الراوي: $name'
+                : 'الراوي: $name\nتوثيق ابن حجر: $grade';
+
+            batch.insert(
+              'hadith_contents',
+              {
+                'id':
+                    'hdith_chain_${localHadithId}_${chainId}_$narratorId',
+                'hadith_id': localHadithId,
+                'section_id': '4',
+                'title': name,
+                'content': content,
+                'source_id': 'hdith_chains',
+                'author': 'ابن حجر العسقلاني',
+                'page': narrator['url']?.toString(),
+              },
+              conflictAlgorithm: ConflictAlgorithm.replace,
+            );
+
+            imported++;
+          }
+        }
+      }
+
+      await batch.commit(noResult: true);
+    }
+
+    return imported;
   }
 
   Future<int> _importFiqhBenefits(Database db) async {
