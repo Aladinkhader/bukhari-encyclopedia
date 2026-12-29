@@ -16,7 +16,7 @@ class DatabaseHelper {
 
     _database = await openDatabase(
       path,
-      version: 7,
+      version: 8,
       onConfigure: (db) async {
         await db.execute('PRAGMA foreign_keys = ON');
       },
@@ -63,6 +63,8 @@ class DatabaseHelper {
         FOREIGN KEY (chapter_id) REFERENCES chapters(id)
       )
     ''');
+
+    await _createChapterHeadingHadithsTable(db);
 
     await db.execute('''
       CREATE TABLE narrators (
@@ -159,9 +161,34 @@ class DatabaseHelper {
     ''');
   }
 
-  Future<void> _createNarratorSourceRecordsTable(
-    Database db,
-  ) async {
+  Future<void> _createChapterHeadingHadithsTable(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS chapter_heading_hadiths (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        heading_id TEXT NOT NULL,
+        hadith_id TEXT NOT NULL,
+        hadith_order INTEGER NOT NULL DEFAULT 1,
+        verified INTEGER NOT NULL DEFAULT 0,
+        FOREIGN KEY (heading_id) REFERENCES chapter_headings(id)
+          ON DELETE CASCADE,
+        FOREIGN KEY (hadith_id) REFERENCES hadiths(id)
+          ON DELETE CASCADE,
+        UNIQUE (heading_id, hadith_id)
+      )
+    ''');
+
+    await db.execute('''
+      CREATE INDEX IF NOT EXISTS idx_heading_hadiths_heading
+      ON chapter_heading_hadiths(heading_id, hadith_order)
+    ''');
+
+    await db.execute('''
+      CREATE INDEX IF NOT EXISTS idx_heading_hadiths_hadith
+      ON chapter_heading_hadiths(hadith_id)
+    ''');
+  }
+
+  Future<void> _createNarratorSourceRecordsTable(Database db) async {
     await db.execute('''
       CREATE TABLE IF NOT EXISTS narrator_source_records (
         hadith_id TEXT PRIMARY KEY,
@@ -174,9 +201,7 @@ class DatabaseHelper {
     ''');
   }
 
-  Future<void> _createSanadCandidatesTable(
-    Database db,
-  ) async {
+  Future<void> _createSanadCandidatesTable(Database db) async {
     await db.execute('''
       CREATE TABLE IF NOT EXISTS sanad_candidates (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -247,6 +272,10 @@ class DatabaseHelper {
 
     if (oldVersion < 7) {
       await _createChapterHeadingsTable(db);
+    }
+
+    if (oldVersion < 8) {
+      await _createChapterHeadingHadithsTable(db);
     }
   }
 }
