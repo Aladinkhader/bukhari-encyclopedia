@@ -54,7 +54,7 @@ class ChapterHeadingRepository {
   Future<List<ChapterHeading>> getByBookSection(
     String bookSectionId,
   ) async {
-    final Database db = await _databaseHelper.database;
+    final db = await _databaseHelper.database;
 
     final rows = await db.query(
       'chapter_headings',
@@ -67,7 +67,7 @@ class ChapterHeadingRepository {
   }
 
   Future<ChapterHeading?> getById(String id) async {
-    final Database db = await _databaseHelper.database;
+    final db = await _databaseHelper.database;
 
     final rows = await db.query(
       'chapter_headings',
@@ -86,7 +86,7 @@ class ChapterHeadingRepository {
   ) async {
     if (headings.isEmpty) return;
 
-    final Database db = await _databaseHelper.database;
+    final db = await _databaseHelper.database;
     final batch = db.batch();
 
     for (final heading in headings) {
@@ -98,6 +98,60 @@ class ChapterHeadingRepository {
     }
 
     await batch.commit(noResult: true);
+  }
+
+  Future<void> linkHadith({
+    required String headingId,
+    required String hadithId,
+    int order = 1,
+    bool verified = false,
+  }) async {
+    final db = await _databaseHelper.database;
+
+    await db.insert(
+      'chapter_heading_hadiths',
+      {
+        'heading_id': headingId,
+        'hadith_id': hadithId,
+        'hadith_order': order,
+        'verified': verified ? 1 : 0,
+      },
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  Future<List<String>> getHadithIds(
+    String headingId, {
+    bool verifiedOnly = false,
+  }) async {
+    final db = await _databaseHelper.database;
+
+    final rows = await db.query(
+      'chapter_heading_hadiths',
+      columns: ['hadith_id'],
+      where: verifiedOnly
+          ? 'heading_id = ? AND verified = 1'
+          : 'heading_id = ?',
+      whereArgs: [headingId],
+      orderBy: 'hadith_order ASC',
+    );
+
+    return rows
+        .map((row) => row['hadith_id'].toString())
+        .toList();
+  }
+
+  Future<void> removeHadithLink({
+    required String headingId,
+    required String hadithId,
+  }) async {
+    final db = await _databaseHelper.database;
+
+    await db.delete(
+      'chapter_heading_hadiths',
+      where: 'heading_id = ? AND hadith_id = ?',
+      whereArgs: [headingId, hadithId],
+    );
   }
 }
 
@@ -112,5 +166,14 @@ final chapterHeadingsProvider =
     return ref
         .watch(chapterHeadingRepositoryProvider)
         .getByBookSection(bookSectionId);
+  },
+);
+
+final headingHadithIdsProvider =
+    FutureProvider.family<List<String>, String>(
+  (ref, headingId) {
+    return ref
+        .watch(chapterHeadingRepositoryProvider)
+        .getHadithIds(headingId);
   },
 );
