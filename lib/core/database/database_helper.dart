@@ -16,7 +16,7 @@ class DatabaseHelper {
 
     _database = await openDatabase(
       path,
-      version: 6,
+      version: 7,
       onConfigure: (db) async {
         await db.execute('PRAGMA foreign_keys = ON');
       },
@@ -47,6 +47,8 @@ class DatabaseHelper {
         FOREIGN KEY (book_id) REFERENCES books(id)
       )
     ''');
+
+    await _createChapterHeadingsTable(db);
 
     await db.execute('''
       CREATE TABLE hadiths (
@@ -88,17 +90,7 @@ class DatabaseHelper {
       )
     ''');
 
-    await db.execute('''
-      CREATE TABLE narrator_source_records (
-        hadith_id TEXT PRIMARY KEY,
-        source_text TEXT NOT NULL,
-        english_narrator TEXT,
-        verified INTEGER NOT NULL DEFAULT 0,
-        needs_review INTEGER NOT NULL DEFAULT 1,
-        FOREIGN KEY (hadith_id) REFERENCES hadiths(id)
-      )
-    ''');
-
+    await _createNarratorSourceRecordsTable(db);
     await _createSanadCandidatesTable(db);
 
     await db.execute('''
@@ -146,6 +138,25 @@ class DatabaseHelper {
     ''');
 
     await _createBookmarksTable(db);
+  }
+
+  Future<void> _createChapterHeadingsTable(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS chapter_headings (
+        id TEXT PRIMARY KEY,
+        book_section_id TEXT NOT NULL,
+        heading_number INTEGER NOT NULL,
+        title TEXT NOT NULL,
+        source_id TEXT,
+        verified INTEGER NOT NULL DEFAULT 0,
+        FOREIGN KEY (book_section_id) REFERENCES chapters(id)
+      )
+    ''');
+
+    await db.execute('''
+      CREATE INDEX IF NOT EXISTS idx_chapter_headings_section
+      ON chapter_headings(book_section_id, heading_number)
+    ''');
   }
 
   Future<void> _createNarratorSourceRecordsTable(
@@ -232,6 +243,10 @@ class DatabaseHelper {
       await db.execute(
         'ALTER TABLE reference_sources ADD COLUMN url TEXT',
       );
+    }
+
+    if (oldVersion < 7) {
+      await _createChapterHeadingsTable(db);
     }
   }
 }
