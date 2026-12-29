@@ -1,8 +1,10 @@
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../narrators/providers/narrator_provider.dart';
+import '../../data/services/remote_science_importer.dart';
 import '../../domain/models/hadith.dart';
 import '../../domain/models/hadith_narrator.dart';
 import '../../providers/hadith_content_provider.dart';
@@ -25,6 +27,8 @@ class HadithDetailsPage extends ConsumerStatefulWidget {
 class _HadithDetailsPageState
     extends ConsumerState<HadithDetailsPage> {
   String? selectedSection;
+  bool _loadingRemoteScience = false;
+  String? _remoteScienceMessage;
 
   static const Map<String, String> _sectionIds = {
     'شرح الحديث': '1',
@@ -45,6 +49,67 @@ class _HadithDetailsPageState
     'فقه الحديث',
     'فقه التراجم',
   ];
+
+  Future<void> _loadRemoteScience() async {
+    if (_loadingRemoteScience) return;
+
+    setState(() {
+      _loadingRemoteScience = true;
+      _remoteScienceMessage = null;
+    });
+
+    try {
+      final repository = ref.read(
+        hadithContentRepositoryProvider,
+      );
+
+      final localContents = await repository.getContentBySection(
+        widget.hadith.id,
+        '1',
+      );
+
+      if (localContents.isNotEmpty) {
+        ref.invalidate(
+          hadithSectionContentProvider((
+            hadithId: widget.hadith.id,
+            sectionId: '1',
+          )),
+        );
+        return;
+      }
+
+      final imported = await RemoteScienceImporter()
+          .importForHadith(widget.hadith);
+
+      ref.invalidate(
+        hadithSectionContentProvider((
+          hadithId: widget.hadith.id,
+          sectionId: '1',
+        )),
+      );
+
+      if (!mounted) return;
+
+      setState(() {
+        _remoteScienceMessage = imported > 0
+            ? 'تم جلب الشروح وحفظها على الجهاز.'
+            : 'لم يُعثر على شرح مطابق لهذا الحديث في المصدر.';
+      });
+    } catch (_) {
+      if (!mounted) return;
+
+      setState(() {
+        _remoteScienceMessage =
+            'تعذر الاتصال بمصدر الشروح. تحقق من الإنترنت وحاول مجدداً.';
+      });
+    } finally {
+      if (mounted) {
+        setState(() {
+          _loadingRemoteScience = false;
+        });
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -122,6 +187,10 @@ class _HadithDetailsPageState
                       setState(() {
                         selectedSection = section;
                       });
+
+                      if (section == 'شرح الحديث') {
+                        _loadRemoteScience();
+                      }
                     },
                     child: Container(
                       padding: const EdgeInsets.symmetric(
@@ -218,13 +287,25 @@ class _HadithDetailsPageState
       return const SizedBox.shrink();
     }
 
-    final contents = ref.watch(
-      hadithSectionContentProvider(
-        (
-          hadithId: widget.hadith.id,
-          sectionId: sectionId,
+    if (section == 'شرح الحديث' &&
+        _loadingRemoteScience) {
+      return const Padding(
+        padding: EdgeInsets.all(24),
+        child: Column(
+          children: [
+            CircularProgressIndicator(),
+            SizedBox(height: 12),
+            Text('جارٍ البحث عن الشروح وجلبها...'),
+          ],
         ),
-      ),
+      );
+    }
+
+    final contents = ref.watch(
+      hadithSectionContentProvider((
+        hadithId: widget.hadith.id,
+        sectionId: sectionId,
+      )),
     );
 
     return contents.when(
@@ -240,28 +321,58 @@ class _HadithDetailsPageState
       ),
       data: (items) {
         if (items.isEmpty) {
-          return Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: AppColors.primary.withValues(alpha: 0.04),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: const Text(
-              'لم تُضف مادة علمية لهذا القسم بعد. '
-              'ستظهر هنا بعد إدخال البيانات ومراجعتها.',
-              style: TextStyle(
-                fontSize: 15,
-                height: 1.8,
-                color: Color(0xFF59636E),
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withValues(
+                    alpha: 0.04,
+                  ),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  _remoteScienceMessage ??
+                      'لم تُضف مادة علمية لهذا القسم بعد.',
+                  style: const TextStyle(
+                    fontSize: 15,
+                    height: 1.8,
+                    color: Color(0xFF59636E),
+                  ),
+                ),
               ),
-            ),
+              if (section == 'شرح الحديث')
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton.icon(
+                    onPressed: _loadingRemoteScience
+                        ? null
+                        : _loadRemoteScience,
+                    icon: const Icon(Icons.refresh),
+                    label: const Text('إعادة جلب الشروح'),
+                  ),
+                ),
+            ],
           );
         }
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            if (section == 'شرح الحديث' &&
+                _remoteScienceMessage != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Text(
+                  _remoteScienceMessage!,
+                  style: const TextStyle(
+                    color: Colors.green,
+                    fontSize: 13,
+                  ),
+                ),
+              ),
             for (final item in items)
               Container(
                 margin: const EdgeInsets.only(bottom: 12),
