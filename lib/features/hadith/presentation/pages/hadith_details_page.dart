@@ -59,20 +59,23 @@ class _HadithDetailsPageState
     });
 
     try {
+      final sectionId =
+          _sectionIds[selectedSection ?? 'شرح الحديث'] ?? '1';
+
       final repository = ref.read(
         hadithContentRepositoryProvider,
       );
 
       final localContents = await repository.getContentBySection(
         widget.hadith.id,
-        '1',
+        sectionId,
       );
 
       if (localContents.isNotEmpty) {
         ref.invalidate(
           hadithSectionContentProvider((
             hadithId: widget.hadith.id,
-            sectionId: '1',
+            sectionId: sectionId,
           )),
         );
         return;
@@ -84,7 +87,7 @@ class _HadithDetailsPageState
       ref.invalidate(
         hadithSectionContentProvider((
           hadithId: widget.hadith.id,
-          sectionId: '1',
+          sectionId: sectionId,
         )),
       );
 
@@ -92,8 +95,8 @@ class _HadithDetailsPageState
 
       setState(() {
         _remoteScienceMessage = imported > 0
-            ? 'تم جلب الشروح وحفظها على الجهاز.'
-            : 'لم يُعثر على شرح مطابق لهذا الحديث في المصدر.';
+            ? 'تم جلب المحتوى العلمي وحفظه على الجهاز.'
+            : 'لم يُعثر على مادة علمية مطابقة لهذا الحديث في المصدر.';
       });
     } catch (_) {
       if (!mounted) return;
@@ -188,7 +191,7 @@ class _HadithDetailsPageState
                         selectedSection = section;
                       });
 
-                      if (section == 'شرح الحديث') {
+                      if (section != 'علم الرجال') {
                         _loadRemoteScience();
                       }
                     },
@@ -287,15 +290,14 @@ class _HadithDetailsPageState
       return const SizedBox.shrink();
     }
 
-    if (section == 'شرح الحديث' &&
-        _loadingRemoteScience) {
+    if (_loadingRemoteScience) {
       return const Padding(
         padding: EdgeInsets.all(24),
         child: Column(
           children: [
             CircularProgressIndicator(),
             SizedBox(height: 12),
-            Text('جارٍ البحث عن الشروح وجلبها...'),
+            Text('جارٍ البحث عن المحتوى العلمي وجلبه...'),
           ],
         ),
       );
@@ -343,7 +345,7 @@ class _HadithDetailsPageState
                   ),
                 ),
               ),
-              if (section == 'شرح الحديث')
+              if (section != 'علم الرجال')
                 Align(
                   alignment: Alignment.centerRight,
                   child: TextButton.icon(
@@ -351,7 +353,7 @@ class _HadithDetailsPageState
                         ? null
                         : _loadRemoteScience,
                     icon: const Icon(Icons.refresh),
-                    label: const Text('إعادة جلب الشروح'),
+                    label: const Text('إعادة جلب المحتوى العلمي'),
                   ),
                 ),
             ],
@@ -361,8 +363,7 @@ class _HadithDetailsPageState
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (section == 'شرح الحديث' &&
-                _remoteScienceMessage != null)
+            if (_remoteScienceMessage != null)
               Padding(
                 padding: const EdgeInsets.only(bottom: 10),
                 child: Text(
