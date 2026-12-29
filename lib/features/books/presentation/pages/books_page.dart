@@ -2,9 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../providers/chapter_provider.dart';
-import '../../../hadith/providers/hadith_provider.dart';
-import '../../../hadith/presentation/pages/chapter_hadiths_page.dart';
-import '../../../hadith/presentation/pages/hadith_details_page.dart';
+import 'chapter_headings_page.dart';
 
 class BooksPage extends ConsumerWidget {
   const BooksPage({super.key});
@@ -82,7 +80,7 @@ class BooksPage extends ConsumerWidget {
                       ),
                       const SizedBox(height: 12),
                       const Text(
-                        'اختر الكتاب لعرض أحاديثه.',
+                        'اختر الكتاب لعرض أبوابه وأحاديثه.',
                         style: TextStyle(
                           color: Colors.white70,
                           height: 1.6,
@@ -120,52 +118,21 @@ class BooksPage extends ConsumerWidget {
                           fontSize: 16,
                         ),
                       ),
-                      subtitle: const Text('عرض أحاديث الكتاب'),
+                      subtitle: const Text('عرض أبواب الكتاب'),
                       trailing: const Icon(
                         Icons.arrow_back_ios_new,
                         color: cyanColor,
                         size: 18,
                       ),
-                      onTap: () async {
-                        try {
-                          final hadiths = await ref.read(
-                            hadithsByChapterProvider(book.id).future,
-                          );
-
-                          if (!context.mounted) return;
-
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => ChapterHadithsPage(
-                                chapter: book,
-                                hadiths: hadiths,
-                                onHadithTap: (hadith) {
-                                  Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (_) =>
-                                          HadithDetailsPage(
-                                        hadith: hadith,
-                                      ),
-                                    ),
-                                  );
-                                },
-                              ),
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => ChapterHeadingsPage(
+                              chapter: book,
                             ),
-                          );
-                        } catch (error) {
-                          if (!context.mounted) return;
-
-                          ScaffoldMessenger.of(context)
-                              .showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                'تعذر تحميل الأحاديث: $error',
-                              ),
-                            ),
-                          );
-                        }
+                          ),
+                        );
                       },
                     ),
                   );
