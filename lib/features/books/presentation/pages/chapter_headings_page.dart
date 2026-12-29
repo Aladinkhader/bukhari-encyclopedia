@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/models/chapter.dart';
 import '../../providers/chapter_heading_provider.dart';
+import '../../../hadith/domain/models/hadith.dart';
 import '../../../hadith/providers/hadith_provider.dart';
 import '../../../hadith/presentation/pages/chapter_hadiths_page.dart';
 import '../../../hadith/presentation/pages/hadith_details_page.dart';
@@ -86,7 +87,8 @@ class ChapterHeadingsPage extends ConsumerWidget {
                       borderRadius: BorderRadius.circular(13),
                     ),
                     child: ListTile(
-                      contentPadding: const EdgeInsets.symmetric(
+                      contentPadding:
+                          const EdgeInsets.symmetric(
                         horizontal: 15,
                         vertical: 7,
                       ),
@@ -117,26 +119,49 @@ class ChapterHeadingsPage extends ConsumerWidget {
                             ).future,
                           );
 
-                          final results = await Future.wait(
-                            ids.map(
-                              (id) => ref.read(
-                                hadithDetailsProvider(id).future,
-                              ),
-                            ),
+                          final allHadiths = await ref.read(
+                            hadithsByChapterProvider(
+                              chapter.id,
+                            ).future,
                           );
 
-                          final hadiths = results
-                              .whereType<dynamic>()
+                          final hadithMap = {
+                            for (final hadith in allHadiths)
+                              hadith.id: hadith,
+                          };
+
+                          final hadiths = ids
+                              .map((id) => hadithMap[id])
+                              .whereType<Hadith>()
                               .toList();
 
                           if (!context.mounted) return;
+
+                          if (hadiths.isEmpty) {
+                            ScaffoldMessenger.of(context)
+                                .showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'لم يتم ربط أحاديث بهذا الباب بعد.',
+                                ),
+                              ),
+                            );
+                            return;
+                          }
+
+                          final headingChapter = Chapter(
+                            id: heading.id,
+                            bookId: chapter.bookId,
+                            name: heading.title,
+                            order: heading.headingNumber,
+                          );
 
                           Navigator.push(
                             context,
                             MaterialPageRoute(
                               builder: (_) => ChapterHadithsPage(
-                                chapter: chapter,
-                                hadiths: hadiths.cast(),
+                                chapter: headingChapter,
+                                hadiths: hadiths,
                                 onHadithTap: (hadith) {
                                   Navigator.push(
                                     context,
