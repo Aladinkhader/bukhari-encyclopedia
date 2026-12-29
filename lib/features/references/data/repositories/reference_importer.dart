@@ -1,4 +1,3 @@
-
 import 'package:sqflite/sqflite.dart';
 
 import '../../../../core/database/database_helper.dart';
@@ -12,23 +11,13 @@ class ReferenceImporter {
   ReferenceImporter({
     DatabaseHelper? databaseHelper,
     EncyclopediaContentLoader? loader,
-  })  : _databaseHelper =
-            databaseHelper ?? DatabaseHelper.instance,
+  })  : _databaseHelper = databaseHelper ?? DatabaseHelper.instance,
         _loader = loader ?? EncyclopediaContentLoader();
 
   Future<void> importReferencesIfNeeded() async {
     final Database db = await _databaseHelper.database;
-
-    final count = Sqflite.firstIntValue(
-          await db.rawQuery(
-            'SELECT COUNT(*) FROM reference_sources',
-          ),
-        ) ??
-        0;
-
-    if (count > 0) return;
-
     final data = await _loader.loadReferences();
+
     if (data.isEmpty) return;
 
     final batch = db.batch();
