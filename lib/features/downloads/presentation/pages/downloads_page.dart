@@ -242,6 +242,7 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
       'commentary_hadiths_failed': 'أحاديث تعذر تنزيل شرحها',
       'fiqh_contents_imported': 'الفوائد الفقهية المحفوظة',
       'narrator_contents_imported': 'مواد علم الرجال والأسانيد المحفوظة',
+      'language_contents_imported': 'مواد اللغة وغريب الحديث المحفوظة',
     };
 
     return labels[key] ?? key;
