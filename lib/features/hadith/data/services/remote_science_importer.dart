@@ -1,4 +1,3 @@
-
 import 'package:dio/dio.dart';
 import 'package:sqflite/sqflite.dart';
 
@@ -7,7 +6,14 @@ import '../../domain/models/hadith.dart';
 
 class RemoteScienceImporter {
   static const String _baseUrl = 'https://hdith.com/api/v1';
-  static const int _maxChars = 20000;
+  static const int _maxCharsPerItem = 8000;
+  static const int _pageSize = 50;
+
+  // لا يُسمح باستيراد الشروح إلا من هذين الكتابين.
+  static const Map<String, String> _approvedCommentaries = {
+    '34': 'فتح الباري شرح صحيح البخاري',
+    '43': 'عمدة القاري شرح صحيح البخاري',
+  };
 
   final Dio _dio = Dio(
     BaseOptions(
@@ -28,7 +34,7 @@ class RemoteScienceImporter {
         'q': phrase,
         'book_id': 1,
         'mode': 'partial',
-        'per_page': 50,
+        'per_page': _pageSize,
       },
     );
 
@@ -52,10 +58,9 @@ class RemoteScienceImporter {
       final apiId = candidate['id']?.toString() ?? '';
       if (apiId.isEmpty) continue;
 
-      final detailResponse =
-          await _dio.get<Map<String, dynamic>>(
+      final detailResponse = await _dio.get<Map<String, dynamic>>(
         '/hadiths/$apiId',
-        queryParameters: {'max_chars': _maxChars},
+        queryParameters: {'max_chars': _maxCharsPerItem},
       );
 
       final detail = _asMap(detailResponse.data?['data']);
@@ -86,8 +91,9 @@ class RemoteScienceImporter {
       final response = await _dio.get<Map<String, dynamic>>(
         '/hadiths/$apiHadithId/services/6',
         queryParameters: {
-          'per_page': 50,
-          'max_chars': _maxChars,
+          'per_page': _pageSize,
+          // يجب أن يبقى حاصل ضرب per_page في max_chars ضمن حد المصدر.
+          'max_chars': _maxCharsPerItem,
           'offset': offset,
         },
       );
@@ -102,6 +108,8 @@ class RemoteScienceImporter {
         if (raw is! Map) continue;
 
         final item = Map<String, dynamic>.from(raw);
+        if (!_isApprovedCommentary(item)) continue;
+
         final id = item['id']?.toString() ?? '';
         if (id.isEmpty) continue;
 
@@ -146,32 +154,31 @@ class RemoteScienceImporter {
     await db.transaction((txn) async {
       for (final item in completeItems) {
         final sourceBook = _asMap(item['book']);
+        final sourceBookId = sourceBook['id']?.toString() ?? '';
+        final sourceTitle = sourceBook['title']?.toString().trim() ?? '';
+        final content = item['text']?.toString().trim() ?? '';
+        final sourceId = 'hdith_book_$sourceBookId';
+        final author = _approvedCommentaries[sourceBookId];
 
-        final sourceBookId =
-            sourceBook['id']?.toString() ?? '';
-        final sourceTitle =
-            sourceBook['title']?.toString().trim() ?? '';
-        final content =
-            item['text']?.toString().trim() ?? '';
-
-        if (sourceBookId.isEmpty ||
+        if (author == null ||
             sourceTitle.isEmpty ||
-            content.isEmpty) {
+            content.isEmpty ||
+            !_isApprovedCommentary(item)) {
           continue;
         }
-
-        final sourceId = 'hdith_book_$sourceBookId';
 
         await txn.insert(
           'reference_sources',
           {
             'id': sourceId,
             'title': sourceTitle,
-            'author': 'مصدر رقمي عبر واجهة حديث',
-            'description': 'نص شرح مرتبط بالحديث',
+            'author': author == _approvedCommentaries['34']
+                ? 'ابن حجر العسقلاني'
+                : 'بدر الدين العيني',
+            'description': 'شرح موثق مرتبط بحديث من صحيح البخاري',
             'url': sourceBook['url']?.toString(),
           },
-          conflictAlgorithm: ConflictAlgorithm.ignore,
+          conflictAlgorithm: ConflictAlgorithm.replace,
         );
 
         await txn.insert(
@@ -183,7 +190,9 @@ class RemoteScienceImporter {
             'title': sourceTitle,
             'content': content,
             'source_id': sourceId,
-            'author': null,
+            'author': author == _approvedCommentaries['34']
+                ? 'ابن حجر العسقلاني'
+                : 'بدر الدين العيني',
             'volume': item['volume']?.toString(),
             'page': item['page']?.toString(),
           },
@@ -195,6 +204,17 @@ class RemoteScienceImporter {
     });
 
     return imported;
+  }
+
+  bool _isApprovedCommentary(Map<String, dynamic> item) {
+    final book = _asMap(item['book']);
+    final bookId = book['id']?.toString() ?? '';
+    final title = _normalizeArabic(book['title']?.toString() ?? '');
+    final approvedTitle = _normalizeArabic(
+      _approvedCommentaries[bookId] ?? '',
+    );
+
+    return approvedTitle.isNotEmpty && title == approvedTitle;
   }
 
   bool _matchesHadith(String localText, String remoteText) {
