@@ -29,5 +29,13 @@
     "author": "مؤسسة الدرر السنية",
     "type": "hadith_reference",
     "url": "https://dorar.net"
+  },
+  {
+    "id": "5",
+    "name": "فتح الباري شرح صحيح البخاري",
+    "author": "أحمد بن علي بن حجر العسقلاني",
+    "type": "شرح حديث",
+    "url": "https://gcp.islamweb.net/ar/library/content/52/1/باب-بدء-الوحي",
+    "note": "مصدر رقمي لموضع شرح الحديث الأول من كتاب بدء الوحي."
   }
 ]
