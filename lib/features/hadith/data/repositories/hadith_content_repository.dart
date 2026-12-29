@@ -1,4 +1,3 @@
-
 import 'package:sqflite/sqflite.dart';
 
 import '../../../../core/database/database_helper.dart';
@@ -21,7 +20,7 @@ class HadithContentRepository {
       'hadith_contents',
       where: 'hadith_id = ?',
       whereArgs: [hadithId],
-      orderBy: 'section_id ASC',
+      orderBy: _contentOrderBy,
     );
 
     return result
@@ -39,6 +38,7 @@ class HadithContentRepository {
       'hadith_contents',
       where: 'hadith_id = ? AND section_id = ?',
       whereArgs: [hadithId, sectionId],
+      orderBy: _contentOrderBy,
     );
 
     return result
@@ -75,4 +75,15 @@ class HadithContentRepository {
 
     await batch.commit(noResult: true);
   }
+
+  // ترتيب ثابت للمحتوى: الشرحان المعتمدان أولاً، ثم أي محتوى آخر.
+  static const String _contentOrderBy = '''
+    section_id ASC,
+    CASE source_id
+      WHEN 'hdith_book_34' THEN 1
+      WHEN 'hdith_book_43' THEN 2
+      ELSE 99
+    END ASC,
+    id ASC
+  ''';
 }
