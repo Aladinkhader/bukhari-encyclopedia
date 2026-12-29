@@ -7,6 +7,7 @@ import '../../domain/models/hadith.dart';
 
 class RemoteScienceImporter {
   static const String _baseUrl = 'https://hdith.com/api/v1';
+  static const int _maxChars = 20000;
 
   final Dio _dio = Dio(
     BaseOptions(
@@ -31,9 +32,7 @@ class RemoteScienceImporter {
       },
     );
 
-    final searchData = searchResponse.data;
-    final results = searchData?['data'];
-
+    final results = searchResponse.data?['data'];
     if (results is! List) return 0;
 
     for (final raw in results) {
@@ -56,7 +55,7 @@ class RemoteScienceImporter {
       final detailResponse =
           await _dio.get<Map<String, dynamic>>(
         '/hadiths/$apiId',
-        queryParameters: {'max_chars': 20000},
+        queryParameters: {'max_chars': _maxChars},
       );
 
       final detail = _asMap(detailResponse.data?['data']);
@@ -80,25 +79,72 @@ class RemoteScienceImporter {
     required String hadithId,
     required String apiHadithId,
   }) async {
-    final response = await _dio.get<Map<String, dynamic>>(
-      '/hadiths/$apiHadithId/services/6',
-      queryParameters: {
-        'per_page': 50,
-        'max_chars': 20000,
-      },
-    );
+    final accumulated = <String, Map<String, dynamic>>{};
+    var offset = 0;
 
-    final items = response.data?['data'];
-    if (items is! List || items.isEmpty) return 0;
+    for (var attempt = 0; attempt < 10; attempt++) {
+      final response = await _dio.get<Map<String, dynamic>>(
+        '/hadiths/$apiHadithId/services/6',
+        queryParameters: {
+          'per_page': 50,
+          'max_chars': _maxChars,
+          'offset': offset,
+        },
+      );
+
+      final items = response.data?['data'];
+      if (items is! List || items.isEmpty) break;
+
+      var hasMore = false;
+      var nextOffset = offset;
+
+      for (final raw in items) {
+        if (raw is! Map) continue;
+
+        final item = Map<String, dynamic>.from(raw);
+        final id = item['id']?.toString() ?? '';
+        if (id.isEmpty) continue;
+
+        final entry = accumulated.putIfAbsent(
+          id,
+          () => {
+            ...item,
+            'text': '',
+          },
+        );
+
+        final chunk = item['text']?.toString() ?? '';
+        entry['text'] = '${entry['text']}$chunk';
+        entry['truncated'] = item['truncated'] == true;
+
+        if (item['truncated'] == true) {
+          hasMore = true;
+
+          final suggested = int.tryParse(
+            item['next_offset']?.toString() ?? '',
+          );
+
+          if (suggested != null && suggested > nextOffset) {
+            nextOffset = suggested;
+          }
+        }
+      }
+
+      if (!hasMore || nextOffset <= offset) break;
+      offset = nextOffset;
+    }
+
+    final completeItems = accumulated.values.where(
+      (item) =>
+          item['truncated'] != true &&
+          (item['text']?.toString().trim().isNotEmpty ?? false),
+    );
 
     final db = await DatabaseHelper.instance.database;
     var imported = 0;
 
     await db.transaction((txn) async {
-      for (final raw in items) {
-        if (raw is! Map) continue;
-
-        final item = Map<String, dynamic>.from(raw);
+      for (final item in completeItems) {
         final sourceBook = _asMap(item['book']);
 
         final sourceBookId =
@@ -110,8 +156,7 @@ class RemoteScienceImporter {
 
         if (sourceBookId.isEmpty ||
             sourceTitle.isEmpty ||
-            content.isEmpty ||
-            item['truncated'] == true) {
+            content.isEmpty) {
           continue;
         }
 
