@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import '../../domain/models/bookmark.dart';
@@ -28,7 +27,6 @@ class BookmarkTile extends StatelessWidget {
       ),
       child: ListTile(
         onTap: onTap,
-        textDirection: TextDirection.rtl,
         leading: Icon(
           Icons.bookmark,
           color: colors.primary,
