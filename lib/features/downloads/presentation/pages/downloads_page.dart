@@ -1,3 +1,4 @@
+
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -239,6 +240,8 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
       'commentary_contents_imported': 'مواد الشرح المحفوظة',
       'commentary_hadiths_skipped': 'أحاديث الشرح المكتملة أو غير المطابقة',
       'commentary_hadiths_failed': 'أحاديث تعذر تنزيل شرحها',
+      'fiqh_contents_imported': 'الفوائد الفقهية المحفوظة',
+      'narrator_contents_imported': 'مواد علم الرجال والأسانيد المحفوظة',
     };
 
     return labels[key] ?? key;
