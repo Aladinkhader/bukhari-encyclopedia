@@ -187,6 +187,8 @@ class RemoteScienceImporter {
     void Function(int completed, int total, int imported)? onProgress,
   }) async {
     final db = await DatabaseHelper.instance.database;
+    final commentaryBefore = await _countSectionContents(db, '1');
+    final languageBefore = await _countSectionContents(db, '5');
     final fiqhImported = await _importFiqhBenefits(db);
     final narratorImported = await _importNarratorChains(db);
     final rows = await db.query(
@@ -227,14 +229,33 @@ class RemoteScienceImporter {
       onProgress?.call(completed, rows.length, imported);
     }
 
+    final commentaryAfter = await _countSectionContents(db, '1');
+    final languageAfter = await _countSectionContents(db, '5');
+
     return {
       'commentary_hadiths_checked': completed,
-      'commentary_contents_imported': imported,
+      'commentary_contents_imported':
+          commentaryAfter - commentaryBefore,
       'commentary_hadiths_skipped': skipped,
       'commentary_hadiths_failed': failed,
       'fiqh_contents_imported': fiqhImported,
       'narrator_contents_imported': narratorImported,
+      'language_contents_imported':
+          languageAfter - languageBefore,
     };
+  }
+
+  Future<int> _countSectionContents(
+    Database db,
+    String sectionId,
+  ) async {
+    final result = await db.rawQuery(
+      'SELECT COUNT(*) AS total FROM hadith_contents '
+      'WHERE section_id = ?',
+      [sectionId],
+    );
+
+    return Sqflite.firstIntValue(result) ?? 0;
   }
 
   Future<int> _importNarratorChains(Database db) async {
